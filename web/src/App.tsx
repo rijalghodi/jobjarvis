@@ -52,7 +52,7 @@ function Shell() {
         <Route path="/applications" element={<Applications />} />
         <Route path="/my-persona" element={<MyPersona />} />
         <Route path="/personas" element={<Personas />} />
-        <Route path="/personas/:personaId" element={<PersonaEdit />} />
+        <Route path="/personas/:personaId" element={<PersonaEdit backTo="/personas" />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </AppLayout>

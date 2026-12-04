@@ -1,6 +1,6 @@
-import { Check, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { Notice } from "@/components/notice";
 import {
@@ -27,7 +27,6 @@ import type { Persona } from "@/types";
 
 export function Personas() {
   const { personas, selected, select, refresh, loading } = usePersonas();
-  const navigate = useNavigate();
   const [problem, setProblem] = useState("");
 
   if (loading) return <Skeleton className="h-40 w-full rounded-xl" />;
@@ -44,8 +43,8 @@ export function Personas() {
 
   return (
     <PageLayout
-      title="Switch persona"
-      description="One job hunt each: its own preferences, CV, answer bank and applications."
+      title="Personas"
+      description="One job hunt each: its own preferences, CV, answer bank and applications. Open one to edit it; “Use this” switches the app to it."
       actions={
         <Link to="/onboarding" className={buttonVariants({ size: "lg" })}>
           <Plus /> New persona
@@ -60,10 +59,7 @@ export function Personas() {
             key={persona.id}
             persona={persona}
             active={persona.id === selected?.id}
-            onSelect={() => {
-              select(persona.id);
-              navigate("/jobs");
-            }}
+            onUse={() => select(persona.id)}
             onRemove={() => remove(persona)}
           />
         ))}
@@ -75,12 +71,12 @@ export function Personas() {
 function PersonaCard({
   persona,
   active,
-  onSelect,
+  onUse,
   onRemove,
 }: {
   persona: Persona;
   active: boolean;
-  onSelect: () => void;
+  onUse: () => void;
   onRemove: () => void;
 }) {
   const profile = [
@@ -94,11 +90,9 @@ function PersonaCard({
     <li>
       <Card className={cn("h-full", active && "ring-2 ring-primary/40")}>
         <CardContent>
-          <button
-            type="button"
-            onClick={onSelect}
-            className="flex w-full items-start gap-3 text-left"
-          >
+          {/* Opening a persona and switching to it are different intentions, so
+              they are different targets: the card opens, the button switches. */}
+          <Link to={`/personas/${persona.id}`} className="flex w-full items-start gap-3 text-left">
             <span
               className={cn(
                 "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
@@ -121,15 +115,10 @@ function PersonaCard({
                 </Badge>
               )}
             </span>
-          </button>
+          </Link>
         </CardContent>
 
         <CardFooter className="gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link to={`/personas/${persona.id}`}>
-              <Pencil /> Edit
-            </Link>
-          </Button>
           <Button variant="ghost" size="sm" asChild>
             <Link to={`/onboarding?clone=${persona.id}`}>
               <Copy /> Clone
@@ -137,7 +126,7 @@ function PersonaCard({
           </Button>
           <span className="flex-1" />
           {!active && (
-            <Button variant="secondary" size="sm" onClick={onSelect}>
+            <Button variant="secondary" size="sm" onClick={onUse}>
               Use this
             </Button>
           )}

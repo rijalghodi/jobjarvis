@@ -1,8 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -41,9 +41,17 @@ const autoSchema = z.object({
 });
 type AutoForm = z.infer<typeof autoSchema>;
 
-export function PersonaEdit({ personaId: given }: { personaId?: number } = {}) {
-  // Reached two ways: /personas/:id from the switcher list, and /my-persona for
-  // whichever persona is active. Both land on the same form.
+/** The form behind both persona screens.
+ *
+ * Reached two ways, and the difference is a prop rather than a guess: the route
+ * /personas/:id passes `backTo`, because you got there from a list and want to
+ * return to it; /my-persona passes `personaId` and no `backTo`, because it is a
+ * nav destination of its own with nothing behind it.
+ */
+export function PersonaEdit({
+  personaId: given,
+  backTo,
+}: { personaId?: number; backTo?: string } = {}) {
   const params = useParams();
   const personaId = given ?? Number(params.personaId);
   const [persona, setPersona] = useState<Persona | null>(null);
@@ -55,29 +63,40 @@ export function PersonaEdit({ personaId: given }: { personaId?: number } = {}) {
   if (!persona) return <Skeleton className="h-64 w-full rounded-xl" />;
 
   return (
-    <PageLayout title={persona.name} description="Each tab saves on its own.">
-      <Tabs defaultValue="preferences">
-        <TabsList variant="line">
-          <TabsTrigger value="preferences">Preferences</TabsTrigger>
-          <TabsTrigger value="cv">CV</TabsTrigger>
-          <TabsTrigger value="answers">Answers</TabsTrigger>
-          <TabsTrigger value="auto">Auto mode</TabsTrigger>
-        </TabsList>
+    <div className="space-y-4">
+      {backTo && (
+        <Link
+          to={backTo}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" /> All personas
+        </Link>
+      )}
 
-        <TabsContent value="preferences" className="mt-6">
-          <Preferences persona={persona} onSaved={setPersona} />
-        </TabsContent>
-        <TabsContent value="cv" className="mt-6">
-          <CvTab personaId={personaId} />
-        </TabsContent>
-        <TabsContent value="answers" className="mt-6">
-          <Answers personaId={personaId} />
-        </TabsContent>
-        <TabsContent value="auto" className="mt-6">
-          <AutoMode persona={persona} onSaved={setPersona} />
-        </TabsContent>
-      </Tabs>
-    </PageLayout>
+      <PageLayout title={persona.name} description="Each tab saves on its own.">
+        <Tabs defaultValue="preferences">
+          <TabsList variant="line">
+            <TabsTrigger value="preferences">Preferences</TabsTrigger>
+            <TabsTrigger value="cv">CV</TabsTrigger>
+            <TabsTrigger value="answers">Answers</TabsTrigger>
+            <TabsTrigger value="auto">Auto mode</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="preferences" className="mt-6">
+            <Preferences persona={persona} onSaved={setPersona} />
+          </TabsContent>
+          <TabsContent value="cv" className="mt-6">
+            <CvTab personaId={personaId} />
+          </TabsContent>
+          <TabsContent value="answers" className="mt-6">
+            <Answers personaId={personaId} />
+          </TabsContent>
+          <TabsContent value="auto" className="mt-6">
+            <AutoMode persona={persona} onSaved={setPersona} />
+          </TabsContent>
+        </Tabs>
+      </PageLayout>
+    </div>
   );
 }
 
