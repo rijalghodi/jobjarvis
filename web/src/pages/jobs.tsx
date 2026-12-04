@@ -191,7 +191,7 @@ export function Jobs() {
 
 function JobsSkeleton() {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-3">
       {Array.from({ length: 5 }).map((_, index) => (
         <li key={index}>
           <Card>
@@ -200,6 +200,7 @@ function JobsSkeleton() {
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-3 w-1/3" />
+                <Skeleton className="h-3 w-1/2" />
                 <Skeleton className="h-3 w-1/2" />
               </div>
             </CardContent>
@@ -273,7 +274,7 @@ export function ScoreDial({ score, large = false }: { score: number; large?: boo
       <span className={cn("leading-none font-semibold", large ? "text-3xl" : "text-base")}>
         {score}
       </span>
-      <span className="text-[10px] tracking-wide uppercase opacity-70">match</span>
+      <span className="text-[10px] tracking-wide uppercase opacity-70">score</span>
     </div>
   );
 }
@@ -314,7 +315,7 @@ function FilterPanel({
           />
         </div>
 
-        <Row label="Minimum match">
+        <Row label="Minimum score">
           <Slider
             className="w-48"
             min={0}
@@ -350,10 +351,10 @@ function FilterPanel({
           </div>
         </Row>
 
-        <Row label="Salary">
+        <Row label="Salary per year">
           <Input
             type="number"
-            className="w-40"
+            className="w-44"
             placeholder="Minimum, e.g. 80000"
             value={filters.salaryMin}
             onChange={(event) => setFilters({ ...filters, salaryMin: event.target.value })}

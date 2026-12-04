@@ -125,18 +125,16 @@ function PersonaCard({
         </CardContent>
 
         <CardFooter className="gap-2">
-          <Link
-            to={`/personas/${persona.id}`}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <Pencil /> Edit
-          </Link>
-          <Link
-            to={`/onboarding?clone=${persona.id}`}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
-            <Copy /> Clone
-          </Link>
+          <Button variant="outline" size="sm" asChild>
+            <Link to={`/personas/${persona.id}`}>
+              <Pencil /> Edit
+            </Link>
+          </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to={`/onboarding?clone=${persona.id}`}>
+              <Copy /> Clone
+            </Link>
+          </Button>
           <span className="flex-1" />
           {!active && (
             <Button variant="secondary" size="sm" onClick={onSelect}>

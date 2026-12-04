@@ -1,21 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Bot,
-  Building2,
-  Check,
-  Clock,
-  FileCode2,
-  Loader2,
-  RefreshCw,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { Bot, Building2, Clock, FileCode2, Loader2, RefreshCw, Save, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { ChoiceOne } from "@/components/choice-group";
 import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
@@ -32,7 +23,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import type { Board, CvTemplate, ModelChoice, ProviderName, ScrapeRun, Settings } from "@/types";
 
 const SECTIONS = [
@@ -151,7 +141,7 @@ function Field({
     <div className="space-y-1.5">
       <div>
         <Label>{label}</Label>
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+        {hint && <div className="block text-xs text-muted-foreground mt-1.5">{hint}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
@@ -268,29 +258,15 @@ function Providers({ settings, save }: { settings: Settings; save: Save }) {
             <code>JOBJARVIS_LLM_PROVIDER</code>.
           </Notice>
         ) : (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {settings.providers.map((provider) => {
-              const active = settings.llm_provider === provider.name;
-              return (
-                <Button
-                  key={provider.name}
-                  variant={active ? "secondary" : "outline"}
-                  className="h-auto justify-between px-3 py-2.5 text-left"
-                  onClick={() => save({ llm_provider: provider.name as ProviderName })}
-                >
-                  <span className="block">
-                    <span className="block font-medium">
-                      {PROVIDER_LABEL[provider.name] ?? provider.name}
-                    </span>
-                    <span className={cn("block text-xs font-normal text-muted-foreground")}>
-                      {provider.has_api_key ? "key saved" : "no key yet"}
-                    </span>
-                  </span>
-                  {active && <Check />}
-                </Button>
-              );
-            })}
-          </div>
+          <ChoiceOne
+            value={settings.llm_provider}
+            options={settings.providers.map((provider) => ({
+              value: provider.name,
+              label: PROVIDER_LABEL[provider.name] ?? provider.name,
+              hint: provider.has_api_key ? "key saved" : "no key yet",
+            }))}
+            onChange={(next) => save({ llm_provider: next as ProviderName })}
+          />
         )}
       </Panel>
 

@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm, type UseFormReturn } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { ChoiceGroup } from "@/components/choice-group";
+import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
 import { Notice } from "@/components/notice";
 import { TagInput } from "@/components/tag-input";
 import { Badge } from "@/components/ui/badge";
@@ -502,10 +502,9 @@ function ApiKeyStep() {
         </p>
       </div>
 
-      <ChoiceGroup
-        multiple={false}
-        value={[choice]}
-        onChange={(next) => next[0] && setChoice(next[0] as typeof choice)}
+      <ChoiceOne
+        value={choice}
+        onChange={(next) => setChoice(next as typeof choice)}
         options={[
           { value: "anthropic", label: "Anthropic", hint: "Claude models" },
           { value: "openai", label: "OpenAI", hint: "GPT models" },

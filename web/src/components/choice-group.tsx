@@ -1,53 +1,109 @@
+import { Check } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+
+export type Choice = {
+  value: string;
+  label: string;
+  hint?: string;
+};
+
+/** One option, and the only place the look of a choice is written down. */
+function ChoiceButton({
+  choice,
+  active,
+  onSelect,
+}: {
+  choice: Choice;
+  active: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={active ? "light" : "outline"}
+      aria-pressed={active}
+      className="relative h-auto justify-start px-3 py-2.5 text-left"
+      onClick={onSelect}
+    >
+      <span className="block">
+        <span className="block font-medium">{choice.label}</span>
+        {choice.hint && (
+          <span
+            className={`block text-xs font-normal ${
+              active ? "text-primary/70" : "text-muted-foreground"
+            }`}
+          >
+            {choice.hint}
+          </span>
+        )}
+      </span>
+
+      {active && <Check className="size-4 absolute top-2 right-2" />}
+    </Button>
+  );
+}
+
+function ChoiceLayout({ children }: { children: React.ReactNode }) {
+  return <div className="grid gap-2 sm:grid-cols-2">{children}</div>;
+}
 
 /** Pick none, one or several from a fixed list. */
 export function ChoiceGroup({
   options,
   value,
   onChange,
-  multiple = true,
 }: {
-  options: { value: string; label: string; hint?: string }[];
+  options: Choice[];
   value: string[];
   onChange: (next: string[]) => void;
-  multiple?: boolean;
 }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      {options.map((option) => {
-        const active = value.includes(option.value);
+    <ChoiceLayout>
+      {options.map((choice) => {
+        const active = value.includes(choice.value);
         return (
-          <Button
-            key={option.value}
-            type="button"
-            variant={active ? "default" : "outline"}
-            aria-pressed={active}
-            className="h-auto justify-start px-3 py-2.5 text-left"
-            onClick={() =>
+          <ChoiceButton
+            key={choice.value}
+            choice={choice}
+            active={active}
+            onSelect={() =>
               onChange(
-                active
-                  ? value.filter((item) => item !== option.value)
-                  : multiple
-                    ? [...value, option.value]
-                    : [option.value],
+                active ? value.filter((item) => item !== choice.value) : [...value, choice.value],
               )
             }
-          >
-            <span className="block">
-              <span className="block font-medium">{option.label}</span>
-              {option.hint && (
-                <span
-                  className={`block text-xs font-normal ${
-                    active ? "text-primary-foreground/70" : "text-muted-foreground"
-                  }`}
-                >
-                  {option.hint}
-                </span>
-              )}
-            </span>
-          </Button>
+          />
         );
       })}
-    </div>
+    </ChoiceLayout>
+  );
+}
+
+/** Pick exactly one.
+ *
+ * Separate from ChoiceGroup rather than a `multiple` flag on it: the value is a
+ * string, not an array, so every caller stops wrapping and unwrapping one.
+ * Clicking the active option does nothing — there is no empty state to fall to.
+ */
+export function ChoiceOne({
+  options,
+  value,
+  onChange,
+}: {
+  options: Choice[];
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  return (
+    <ChoiceLayout>
+      {options.map((choice) => (
+        <ChoiceButton
+          key={choice.value}
+          choice={choice}
+          active={value === choice.value}
+          onSelect={() => value !== choice.value && onChange(choice.value)}
+        />
+      ))}
+    </ChoiceLayout>
   );
 }

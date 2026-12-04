@@ -6,7 +6,7 @@ import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { ChoiceGroup } from "@/components/choice-group";
+import { ChoiceOne } from "@/components/choice-group";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,7 +57,7 @@ export function PersonaEdit({ personaId: given }: { personaId?: number } = {}) {
   return (
     <PageLayout title={persona.name} description="Each tab saves on its own.">
       <Tabs defaultValue="preferences">
-        <TabsList>
+        <TabsList variant="line">
           <TabsTrigger value="preferences">Preferences</TabsTrigger>
           <TabsTrigger value="cv">CV</TabsTrigger>
           <TabsTrigger value="answers">Answers</TabsTrigger>
@@ -669,10 +669,9 @@ function AutoMode({ persona, onSaved }: { persona: Persona; onSaved: (next: Pers
           control={control}
           name="auto_apply"
           render={({ field }) => (
-            <ChoiceGroup
-              multiple={false}
-              value={[field.value ? "on" : "off"]}
-              onChange={(next) => field.onChange(next[0] === "on")}
+            <ChoiceOne
+              value={field.value ? "on" : "off"}
+              onChange={(next) => field.onChange(next === "on")}
               options={[
                 { value: "off", label: "Manual", hint: "Review everything before it is sent" },
                 {
