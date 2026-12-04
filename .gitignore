@@ -1,0 +1,21 @@
+# All application state: database, personas, CVs, generated PDFs, API key.
+data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+web/dist/
+
+# Environment
+.env
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

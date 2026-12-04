@@ -1,0 +1,49 @@
+"""Lever public postings API. No key required.
+
+    https://api.lever.co/v0/postings/{token}?mode=json
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import httpx
+
+from app.models import Source
+from app.sources.base import FetchedJob
+from app.sources.greenhouse import strip_html
+
+BASE = "https://api.lever.co/v0/postings"
+
+
+def fetch(client: httpx.Client, token: str) -> list[FetchedJob]:
+    response = client.get(f"{BASE}/{token}", params={"mode": "json"})
+    response.raise_for_status()
+
+    return [parse(entry, token) for entry in response.json()]
+
+
+def parse(entry: dict, company: str) -> FetchedJob:
+    categories = entry.get("categories") or {}
+    location = categories.get("location")
+    workplace = (entry.get("workplaceType") or "").casefold()
+
+    return FetchedJob(
+        source=Source.lever,
+        external_id=str(entry["id"]),
+        title=entry.get("text", ""),
+        company=company,
+        url=entry.get("hostedUrl", ""),
+        location=location,
+        description=strip_html(entry.get("descriptionPlain") or entry.get("description", "")),
+        job_type=categories.get("commitment"),
+        remote=workplace == "remote" or bool(location and "remote" in location.casefold()),
+        posted_at=parse_epoch(entry.get("createdAt")),
+        raw=entry,
+    )
+
+
+def parse_epoch(value: int | None) -> datetime | None:
+    if not value:
+        return None
+    return datetime.fromtimestamp(value / 1000, tz=timezone.utc)

@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - '8000:8000'
+    volumes:
+      # Everything the app owns: database, personas, CVs, generated PDFs.
+      - ./data:/srv/data
+    environment:
+      # Optional. The key can also be pasted into the Settings screen.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped

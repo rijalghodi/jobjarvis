@@ -1,0 +1,9 @@
+.git/
+data/
+.venv/
+venv/
+__pycache__/
+node_modules/
+web/node_modules/
+*.egg-info/
+.env
