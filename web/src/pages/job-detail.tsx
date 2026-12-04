@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   Building2,
@@ -8,9 +9,6 @@ import {
   Globe,
   Loader2,
   MapPin,
-  Sparkle,
-  Sparkles,
-  Star,
   Wallet,
   Wand,
   Zap,
@@ -18,11 +16,15 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import { Callout, Panel } from "@/components/page";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/notice";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePersonas } from "@/hooks/use-persona";
 import { api } from "@/lib/api";
-import { usePersonas } from "@/lib/use-persona";
-import { ScoreDial, Tag, salaryLabel } from "@/pages/jobs";
+import { cn } from "@/lib/utils";
+import { ScoreDial, salaryLabel } from "@/pages/jobs";
 import type { JobDetail as JobDetailShape, Prepared } from "@/types";
 
 export function JobDetail() {
@@ -60,7 +62,13 @@ export function JobDetail() {
   }
 
   if (!detail) {
-    return <p className="py-16 text-center text-sm text-muted-foreground">Loading…</p>;
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-6 w-24" />
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </div>
+    );
   }
 
   const { job } = detail;
@@ -76,13 +84,13 @@ export function JobDetail() {
 
       {/* The decision, above the fold: who, where, what it pays, how well it
           matches, and the one button that does something. */}
-      <header className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+      <Card className="gap-0 py-0">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              {job.remote && <Tag tone="success">Remote</Tag>}
-              {job.job_type && <Tag>{job.job_type}</Tag>}
-              <Tag tone="outline">{job.source}</Tag>
+              {job.remote && <Badge className="bg-success/15 text-success">Remote</Badge>}
+              {job.job_type && <Badge variant="secondary">{job.job_type}</Badge>}
+              <Badge variant="outline">{job.source}</Badge>
             </div>
 
             <h1 className="font-heading mt-2 text-2xl leading-tight font-semibold tracking-tight text-balance">
@@ -132,7 +140,7 @@ export function JobDetail() {
             </Button>
           )}
 
-          <Button asChild size="lg" variant="ghost" disabled={working}>
+          <Button size="lg" variant="ghost" asChild>
             <a href={job.url} target="_blank" rel="noreferrer">
               Open posting <ExternalLink />
             </a>
@@ -147,16 +155,21 @@ export function JobDetail() {
             {detail.apply_reason}
           </p>
         )}
-      </header>
+      </Card>
 
       {problem && <Problem problem={problem} />}
       {prepared && <Result prepared={prepared} />}
 
-      <Panel title="Description">
-        <article className="max-w-prose text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-          {job.description || "No description was returned by the board."}
-        </article>
-      </Panel>
+      <Card>
+        <CardHeader>
+          <CardTitle>Description</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <article className="max-w-prose text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            {job.description || "No description was returned by the board."}
+          </article>
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -174,11 +187,11 @@ function Fact({
 }) {
   return (
     <div className="bg-card px-6 py-4">
-      <dt className="flex items-center gap-1.5 text-xs tracking-wide text-muted-foreground uppercase">
-        <Icon className="size-3.5" />
-        {label}
+      <dt className="flex items-center gap-1.5 text-[11px] tracking-wide text-muted-foreground uppercase">
+        <Icon className="size-3.5 inline" />
+        <span className="text-trim">{label}</span>
       </dt>
-      <dd className={`mt-1 truncate text-sm ${value ? "font-medium" : "text-muted-foreground"}`}>
+      <dd className={cn("mt-1 truncate text-sm", value ? "font-medium" : "text-muted-foreground")}>
         {value || fallback}
       </dd>
     </div>
@@ -191,81 +204,89 @@ function Result({ prepared }: { prepared: Prepared }) {
   const { rationale } = prepared;
 
   return (
-    <section className="overflow-hidden rounded-xl bg-card ring-1 ring-primary/40">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
-        <div>
-          <h2 className="font-heading font-semibold">Tailored for this job</h2>
-          <p className="text-sm text-muted-foreground">
-            Nothing has been sent — this is a draft to read.
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+    >
+      <Card className="gap-0 py-0 ring-2 ring-primary/40">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
+          <div>
+            <h2 className="font-heading font-semibold">Tailored for this job</h2>
+            <p className="text-sm text-muted-foreground">
+              Nothing has been sent — this is a draft to read.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" asChild>
+              <a href={prepared.pdf_url} download>
+                <Download /> Download PDF
+              </a>
+            </Button>
+            <Button size="sm" variant="ghost" asChild>
+              <Link to="/applications">All applications</Link>
+            </Button>
+          </div>
+        </div>
+
+        {prepared.template_fell_back && (
+          <div className="p-5 pb-0">
+            <Notice tone="warning">
+              Rendered with <code>{prepared.template}</code> — the template this persona names was
+              removed.
+            </Notice>
+          </div>
+        )}
+
+        {/* The PDF itself, in the page: a CV you have to download to check is a
+            CV you will not check. */}
+        <object
+          data={prepared.pdf_url}
+          type="application/pdf"
+          className="h-[620px] w-full border-b border-border bg-muted"
+        >
+          <p className="p-5 text-sm text-muted-foreground">
+            Your browser will not display the PDF inline.{" "}
+            <a className="underline" href={prepared.pdf_url} download>
+              Download it instead
+            </a>
+            .
           </p>
-        </div>
-        <div className="flex gap-2">
-          <a href={prepared.pdf_url} download className={buttonVariants({ size: "sm" })}>
-            <Download /> Download PDF
-          </a>
-          <Link to="/applications" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            All applications
-          </Link>
-        </div>
-      </div>
+        </object>
 
-      {prepared.template_fell_back && (
-        <div className="px-5 pt-5">
-          <Callout tone="warn">
-            Rendered with <code>{prepared.template}</code> — the template this persona names was
-            removed.
-          </Callout>
-        </div>
-      )}
+        <div className="grid gap-6 p-5 lg:grid-cols-2">
+          <div>
+            <h3 className="font-heading mb-2 text-sm font-semibold">What changed</h3>
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              <Change label="Kept" items={rationale.kept_experience} />
+              <Change label="Dropped" items={rationale.dropped_experience} />
+              <Change label="Reworded" items={rationale.reworded} />
+            </ul>
+            {rationale.notes && (
+              <div className="mt-3">
+                <Notice tone="warning" title="Gaps against this posting">
+                  {rationale.notes}
+                </Notice>
+              </div>
+            )}
+          </div>
 
-      {/* The PDF itself, in the page: a CV you have to download to check is a CV
-          you will not check. */}
-      <object
-        data={prepared.pdf_url}
-        type="application/pdf"
-        className="h-[620px] w-full border-b border-border bg-muted"
-      >
-        <p className="p-5 text-sm text-muted-foreground">
-          Your browser will not display the PDF inline.{" "}
-          <a className="underline" href={prepared.pdf_url} download>
-            Download it instead
-          </a>
-          .
-        </p>
-      </object>
-
-      <div className="grid gap-6 p-5 lg:grid-cols-2">
-        <div>
-          <h3 className="font-heading mb-2 text-sm font-semibold">What changed</h3>
-          <ul className="space-y-1 text-sm text-muted-foreground">
-            <Change label="Kept" items={rationale.kept_experience} />
-            <Change label="Dropped" items={rationale.dropped_experience} />
-            <Change label="Reworded" items={rationale.reworded} />
-          </ul>
-          {rationale.notes && (
-            <div className="mt-3">
-              <Callout tone="warn" title="Gaps against this posting">
-                {rationale.notes}
-              </Callout>
+          {prepared.cover_letter && (
+            <div>
+              <h3 className="font-heading mb-2 text-sm font-semibold">Cover letter</h3>
+              <p className="rounded-lg bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
+                {prepared.cover_letter}
+              </p>
             </div>
           )}
         </div>
 
-        {prepared.cover_letter && (
-          <div>
-            <h3 className="font-heading mb-2 text-sm font-semibold">Cover letter</h3>
-            <p className="rounded-lg bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
-              {prepared.cover_letter}
-            </p>
-          </div>
-        )}
-      </div>
-
-      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
-        Read it before you use it — the bullets are rewritten by a model, and this screen is where a
-        wrong one gets caught.
-      </p>
-    </section>
+        <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+          Read it before you use it — the bullets are rewritten by a model, and this screen is where
+          a wrong one gets caught.
+        </p>
+      </Card>
+    </motion.div>
   );
 }
 
@@ -288,18 +309,18 @@ function Problem({ problem }: { problem: { message: string; output?: string } })
       : null;
 
   return (
-    <Callout tone="danger" title={problem.message}>
+    <Notice tone="destructive" title={problem.message}>
       {fix && (
         <Link to={fix.to} className="font-medium underline underline-offset-2">
           {fix.label}
         </Link>
       )}
       {problem.output && (
-        <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-background/60 p-3 text-xs">
+        <pre className="mt-2 max-h-48 w-full overflow-auto rounded-lg bg-background/60 p-3 text-xs">
           {problem.output}
         </pre>
       )}
-    </Callout>
+    </Notice>
   );
 }
 

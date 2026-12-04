@@ -3,15 +3,17 @@
 ## Packages
 
 - Use `yarn` to install packages and `yarn dlx` to run one-off CLIs.
+- Use `@/` alias for imports from `src/` and do not add ".js" or ".ts" suffix to the import path. Example: `import { Button } from "@/components/ui/button";`
 
 ## UI
 
 - Use shadcn/ui components (Radix UI variant) first.
-- If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it.
+- If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it. if already installed, use it no override.
 - Use `lucide-react` for icons.
 - Style with Tailwind classes. Write custom CSS only when Tailwind can't do it.
-- Use motion for motion style, do not add too much, use it mindfully to enhance user experience.
+- Use motion for motion style, use it mindfully to add micro-interactions that enhance user experience.
 - Make component reusable and composable.
+- Prefer single component per file, unless the components are tightly coupled and small.
 
 ## Components
 
@@ -20,6 +22,7 @@
   export function LoginForm() { ... }
   ```
 - Name files in kebab-case: `login-form.tsx`, `data-helper.ts`.
+- use <Button asChild> when wrapping a button with a <Link>, <a> or other component.
 
 ## Forms
 
@@ -30,7 +33,7 @@
 ## State
 
 - Prefer local state and server props (Inertia).
-- Use `zustand` only for state that is truly global and shared across unrelated pages.
+- Use `zustand` only for state that is truly global, change frequently, and shared across unrelated pages.
 
 ## Folder Structure
 

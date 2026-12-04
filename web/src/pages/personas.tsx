@@ -2,11 +2,27 @@ import { Check, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { Callout, Page } from "@/components/page";
+import { Notice } from "@/components/notice";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePersonas } from "@/hooks/use-persona";
+import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import { initials } from "@/lib/persona-color";
-import { usePersonas } from "@/lib/use-persona";
+import { initials } from "@/lib/initials";
+import { cn } from "@/lib/utils";
 import type { Persona } from "@/types";
 
 export function Personas() {
@@ -14,7 +30,7 @@ export function Personas() {
   const navigate = useNavigate();
   const [problem, setProblem] = useState("");
 
-  if (loading) return <Page title="Personas">Loading…</Page>;
+  if (loading) return <Skeleton className="h-40 w-full rounded-xl" />;
 
   async function remove(persona: Persona) {
     setProblem("");
@@ -27,7 +43,7 @@ export function Personas() {
   }
 
   return (
-    <Page
+    <PageLayout
       title="Switch persona"
       description="One job hunt each: its own preferences, CV, answer bank and applications."
       actions={
@@ -36,7 +52,7 @@ export function Personas() {
         </Link>
       }
     >
-      {problem && <Callout tone="danger">{problem}</Callout>}
+      {problem && <Notice tone="destructive">{problem}</Notice>}
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {personas.map((persona) => (
@@ -46,12 +62,13 @@ export function Personas() {
             active={persona.id === selected?.id}
             onSelect={() => {
               select(persona.id);
+              navigate("/jobs");
             }}
             onRemove={() => remove(persona)}
           />
         ))}
       </ul>
-    </Page>
+    </PageLayout>
   );
 }
 
@@ -74,69 +91,86 @@ function PersonaCard({
   ].filter(Boolean);
 
   return (
-    <li
-      className={`relative rounded-xl bg-card p-4 transition ${
-        active
-          ? "ring-1 ring-primary/50 bg-primary/5"
-          : "ring-1 ring-foreground/10 hover:ring-foreground/25"
-      }`}
-    >
-      <button type="button" onClick={onSelect} className="flex w-full items-start gap-3 text-left">
-        <span
-          className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-            active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-          }`}
-        >
-          {initials(persona.name)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate font-medium">{persona.name}</span>
-            {active && <Check className="size-4 shrink-0 text-primary" />}
-          </span>
-          <span className="mt-0.5 block text-sm text-muted-foreground">
-            {profile.length ? profile.join(" · ") : "No preferences set yet"}
-          </span>
-          {persona.auto_apply && (
-            <span className="mt-2 inline-block rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
-              auto apply above {persona.auto_min_score}
+    <li>
+      <Card className={cn("h-full", active && "ring-2 ring-primary/40")}>
+        <CardContent>
+          <button
+            type="button"
+            onClick={onSelect}
+            className="flex w-full items-start gap-3 text-left"
+          >
+            <span
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+                active ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {initials(persona.name)}
             </span>
-          )}
-        </span>
-      </button>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="truncate font-medium">{persona.name}</span>
+                {active && <Check className="size-4 shrink-0 text-primary" />}
+              </span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">
+                {profile.length ? profile.join(" · ") : "No preferences set yet"}
+              </span>
+              {persona.auto_apply && (
+                <Badge className="mt-2 bg-warning/15 text-warning">
+                  auto apply above {persona.auto_min_score}
+                </Badge>
+              )}
+            </span>
+          </button>
+        </CardContent>
 
-      <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
-        <Button asChild variant="outline" size="sm">
-          <Link to={`/personas/${persona.id}`}>
+        <CardFooter className="gap-2">
+          <Link
+            to={`/personas/${persona.id}`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
             <Pencil /> Edit
           </Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={`/onboarding?clone=${persona.id}`}>
+          <Link
+            to={`/onboarding?clone=${persona.id}`}
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+          >
             <Copy /> Clone
           </Link>
-        </Button>
+          <span className="flex-1" />
+          {!active && (
+            <Button variant="secondary" size="sm" onClick={onSelect}>
+              Use this
+            </Button>
+          )}
 
-        <span className="flex-1" />
-        {!active && (
-          <Button variant="secondary" size="sm" onClick={onSelect}>
-            Use this
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => {
-            if (window.confirm(`Remove ${persona.name}? Its CV history and answers go with it.`)) {
-              onRemove();
-            }
-          }}
-          aria-label={`Remove ${persona.name}`}
-          className="text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 />
-        </Button>
-      </div>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove ${persona.name}`}
+                className="text-muted-foreground hover:text-destructive"
+              >
+                <Trash2 />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Remove {persona.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Its CV history and answer bank go with it. A persona that already has applications
+                  cannot be removed at all.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogAction onClick={onRemove}>Remove</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardFooter>
+      </Card>
     </li>
   );
 }

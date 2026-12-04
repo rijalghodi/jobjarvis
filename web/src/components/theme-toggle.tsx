@@ -1,13 +1,14 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 
-import { useTheme, type Theme } from "@/lib/theme";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Button } from "./ui/button";
+} from "@/components/ui/dropdown-menu";
+import { useTheme, type Theme } from "@/hooks/use-theme";
 
 const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
   { value: "light", label: "Light", icon: Sun },
@@ -15,62 +16,32 @@ const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
   { value: "system", label: "System", icon: Monitor },
 ];
 
-/** Three states, all visible.
+/** Three states, not a two-way switch.
  *
- * A one-click toggle cannot express "follow the system", which is the default
- * and the one most people want; a segmented control shows all three at once and
- * costs the same width as a dropdown.
+ * A plain toggle cannot express "follow the system", which is the default and
+ * the one most people want.
  */
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
-  const currentOption = OPTIONS.find((option) => option.value === theme);
+  const { theme, resolved, setTheme } = useTheme();
+  const Icon = resolved === "dark" ? Moon : Sun;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          {currentOption?.icon && <currentOption.icon className="size-4" />}
+        <Button variant="ghost" size="icon-sm" aria-label="Colour theme">
+          <Icon />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-40">
-        {OPTIONS.map(({ value, label, icon: Icon }) => (
-          <DropdownMenuItem
-            key={value}
-            onClick={() => setTheme(value)}
-            className="flex items-center gap-2"
-          >
-            <Icon className="size-4" />
-            {label}
-          </DropdownMenuItem>
-        ))}
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={theme} onValueChange={(next) => setTheme(next as Theme)}>
+          {OPTIONS.map(({ value, label, icon: ItemIcon }) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              <ItemIcon />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Colour theme"
-      className="flex items-center gap-0.5 rounded-md border border-border p-0.5"
-    >
-      {OPTIONS.map(({ value, label, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={theme === value}
-          aria-label={label}
-          title={label}
-          onClick={() => setTheme(value)}
-          className={`flex size-6 cursor-pointer items-center justify-center rounded-sm transition ${
-            theme === value
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
-        >
-          <Icon className="size-3.5" />
-        </button>
-      ))}
-    </div>
   );
 }

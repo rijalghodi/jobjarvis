@@ -1,8 +1,8 @@
 import { ChevronsUpDown } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { initials } from "@/lib/persona-color";
-import { usePersonas } from "@/lib/use-persona";
+import { usePersonas } from "@/hooks/use-persona";
+import { initials } from "@/lib/initials";
 
 /** The active persona, always visible.
  *
@@ -28,11 +28,11 @@ export function PersonaSwitcher() {
     <Link
       to="/personas"
       title={`Switch persona — ${personas.length} available`}
-      className="flex items-center gap-2 rounded-lg py-2 pr-3 pl-3 transition hover:bg-muted"
+      className="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 transition hover:bg-muted"
     >
-      {/* <span className="flex size-6 items-center justify-center rounded-full bg-primary/20 text-[10px] font-semibold text-primary-foreground">
+      <span className="flex size-7 items-center justify-center rounded-full bg-primary/20 text-[10px] font-semibold text-primary">
         {initials(selected.name)}
-      </span> */}
+      </span>
       <span className="hidden max-w-32 truncate text-sm font-medium sm:inline">
         {selected.name}
       </span>

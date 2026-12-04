@@ -111,7 +111,7 @@
   --primary: #c96442;
   --sidebar: #f5f4ee;
   --secondary: #e9e6dc;
-  --background: hsl(48, 33%, 97%);
+  --background: hsl(48, 33%, 96.5%);
   --foreground: #3d3929;
   --destructive: #141413;
   --sidebar-ring: #b5b5b5;
@@ -173,6 +173,10 @@
   --warning-foreground: #2a1a02;
 }
 
+@utility text-trim {
+  text-box: trim-both cap alphabetic;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -218,5 +222,13 @@
   [aria-disabled="true"],
   [data-disabled] {
     @apply cursor-not-allowed;
+  }
+
+  /* Remove the gap under images and media */
+  img,
+  svg,
+  video,
+  canvas {
+    display: block;
   }
 }

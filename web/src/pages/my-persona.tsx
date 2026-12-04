@@ -1,8 +1,8 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate } from "react-router-dom";
 
-import { Page } from '@/components/page';
-import { usePersonas } from '@/lib/use-persona';
-import { PersonaEdit } from '@/pages/persona-edit';
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePersonas } from "@/hooks/use-persona";
+import { PersonaEdit } from "@/pages/persona-edit";
 
 /** The active persona's own settings, without choosing one first.
  *
@@ -12,7 +12,7 @@ import { PersonaEdit } from '@/pages/persona-edit';
 export function MyPersona() {
   const { selected, loading } = usePersonas();
 
-  if (loading) return <Page title="Persona">Loading…</Page>;
+  if (loading) return <Skeleton className="h-64 w-full rounded-xl" />;
   if (!selected) return <Navigate to="/personas" replace />;
 
   return <PersonaEdit personaId={selected.id} />;

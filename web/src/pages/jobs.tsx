@@ -1,13 +1,23 @@
+import { AnimatePresence, motion } from "motion/react";
 import { Building2, MapPin, Search, SlidersHorizontal, Wallet, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { Callout, Empty, Page, Panel } from "@/components/page";
-import { Pagination } from "@/components/pagination";
+import { EmptyState } from "@/components/empty-state";
+import { Notice } from "@/components/notice";
+import { PagePagination } from "@/components/page-pagination";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Slider } from "@/components/ui/slider";
+import { usePersonas } from "@/hooks/use-persona";
+import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import { usePersonas } from "@/lib/use-persona";
+import { cn } from "@/lib/utils";
 import type { Facets, Job, JobPage } from "@/types";
 
 const PER_PAGE = 25;
@@ -80,26 +90,26 @@ export function Jobs() {
     if (offset > 0) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [offset]);
 
-  if (loading) return <Page title="Jobs">Loading…</Page>;
+  if (loading) return <PageLayout title="Jobs">{<JobsSkeleton />}</PageLayout>;
 
   // A persona is required to score anything; the app routes first-run users to
   // onboarding, so this only appears if every persona was deleted.
   if (personas.length === 0) {
     return (
-      <Page title="Jobs">
-        <Empty>
-          Jobs are scored against a persona, and there is none yet.{" "}
+      <PageLayout title="Jobs">
+        <EmptyState title="No persona yet">
+          Jobs are scored against a persona.{" "}
           <Link className="underline" to="/onboarding">
             Create one
           </Link>
           .
-        </Empty>
-      </Page>
+        </EmptyState>
+      </PageLayout>
     );
   }
 
   return (
-    <Page
+    <PageLayout
       title="Jobs"
       description={
         selected ? `Scored against ${selected.name}. Best first.` : "Pick a persona to see scores."
@@ -116,8 +126,8 @@ export function Jobs() {
       }
     >
       {selected && selected.role_keywords.length === 0 && (
-        <Callout
-          tone="warn"
+        <Notice
+          tone="warning"
           title={`${selected.name} has no preferences yet, so nothing can be scored.`}
         >
           Every job below shows 0 because there is nothing to match against.{" "}
@@ -125,87 +135,120 @@ export function Jobs() {
             Add role keywords
           </Link>{" "}
           and the list will sort itself.
-        </Callout>
+        </Notice>
       )}
 
-      {open && (
-        <FilterPanel
-          filters={filters}
-          setFilters={setFilters}
-          facets={facets}
-          onClear={() => setFilters(BLANK)}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="filters"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            <FilterPanel
+              filters={filters}
+              setFilters={setFilters}
+              facets={facets}
+              onClear={() => setFilters(BLANK)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {page === null ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Loading…</p>
+        <JobsSkeleton />
       ) : page.items.length === 0 ? (
         <EmptyJobs facets={facets} filtered={active > 0} onClear={() => setFilters(BLANK)} />
       ) : (
-        <>
-          <Pagination
+        <div className="space-y-2.5">
+          <PagePagination
             total={page.total}
             limit={page.limit}
             offset={page.offset}
             onChange={setOffset}
             unit="job"
           />
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {page.items.map(({ job, score, reason }) => (
               <JobRow key={job.id} job={job} score={score} reason={reason} />
             ))}
           </ul>
-          <Pagination
+          <PagePagination
             total={page.total}
             limit={page.limit}
             offset={page.offset}
             onChange={setOffset}
             unit="job"
           />
-        </>
+        </div>
       )}
-    </Page>
+    </PageLayout>
+  );
+}
+
+function JobsSkeleton() {
+  return (
+    <ul className="space-y-2">
+      {Array.from({ length: 5 }).map((_, index) => (
+        <li key={index}>
+          <Card>
+            <CardContent className="flex gap-4">
+              <Skeleton className="size-12 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </CardContent>
+          </Card>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 function JobRow({ job, score, reason }: { job: Job; score: number; reason: string }) {
   return (
     <li>
-      <Link
-        to={`/jobs/${job.id}`}
-        className="flex gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:ring-1 hover:ring-primary/40"
-      >
-        <ScoreDial score={score} />
+      <Link to={`/jobs/${job.id}`} className="block">
+        <Card className="transition hover:ring-2 hover:ring-primary/40">
+          <CardContent className="flex gap-4">
+            <ScoreDial score={score} />
 
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{job.title}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium text-base">{job.title}</p>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Building2 className="size-3.5 opacity-60" />
-              {job.company}
-            </span>
-            {job.location && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5 opacity-60" />
-                {job.location}
-              </span>
-            )}
-            {salaryLabel(job) && (
-              <span className="inline-flex items-center gap-1">
-                <Wallet className="size-3.5 opacity-60" />
-                {salaryLabel(job)}
-              </span>
-            )}
-          </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1 text-sm">
+                  <Building2 className="size-3.5 opacity-60" />
+                  <span className="text-trim">{job.company}</span>
+                </span>
+                {job.location && (
+                  <span className="inline-flex items-center gap-1 text-sm">
+                    <MapPin className="size-3.5 opacity-60" />
+                    <span className="text-trim">{job.location}</span>
+                  </span>
+                )}
+                {salaryLabel(job) && (
+                  <span className="inline-flex items-center gap-1 text-sm">
+                    <Wallet className="size-3.5 opacity-60" />
+                    <span className="text-trim">{salaryLabel(job)}</span>
+                  </span>
+                )}
+              </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {job.remote && <Tag tone="success">Remote</Tag>}
-            {job.job_type && <Tag>{job.job_type}</Tag>}
-            <Tag tone="outline">{job.source}</Tag>
-            <span className="text-xs text-muted-foreground">{reason}</span>
-          </div>
-        </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {job.remote && <Badge className="bg-success/15 text-success">Remote</Badge>}
+                {job.job_type && <Badge variant="secondary">{job.job_type}</Badge>}
+                <Badge variant="outline">{job.source}</Badge>
+                <span className="text-xs text-muted-foreground">{reason}</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </Link>
     </li>
   );
@@ -221,37 +264,17 @@ export function ScoreDial({ score, large = false }: { score: number; large?: boo
 
   return (
     <div
-      className={`flex shrink-0 flex-col items-center justify-center ${tone} ${
-        large ? "size-20 rounded-lg" : "size-14 rounded-md"
-      }`}
+      className={cn(
+        "flex shrink-0 flex-col items-center justify-center",
+        tone,
+        large ? "size-20 rounded-lg" : "size-14 rounded-md",
+      )}
     >
-      <span
-        className={`leading-none font-semibold tabular-nums ${large ? "text-3xl" : "text-base"}`}
-      >
+      <span className={cn("leading-none font-semibold", large ? "text-3xl" : "text-base")}>
         {score}
       </span>
-      <span className="mt-1 text-[10px] tracking-wide uppercase opacity-70">match</span>
+      <span className="text-[10px] tracking-wide uppercase opacity-70">match</span>
     </div>
-  );
-}
-
-export function Tag({
-  children,
-  tone = "muted",
-}: {
-  children: React.ReactNode;
-  tone?: "muted" | "success" | "outline";
-}) {
-  const styles = {
-    muted: "bg-muted text-muted-foreground",
-    success: "bg-success/15 text-success",
-    outline: "ring-1 ring-foreground/15 text-muted-foreground",
-  } as const;
-
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${styles[tone]}`}>
-      {children}
-    </span>
   );
 }
 
@@ -279,111 +302,112 @@ function FilterPanel({
   onClear: () => void;
 }) {
   return (
-    <Panel className="space-y-5">
-      <div className="relative">
-        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="h-9 pl-9"
-          placeholder="Search title or company"
-          value={filters.q}
-          onChange={(event) => setFilters({ ...filters, q: event.target.value })}
-        />
-      </div>
-
-      <Row label="Minimum match">
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={filters.minScore}
-          onChange={(event) => setFilters({ ...filters, minScore: Number(event.target.value) })}
-          className="w-48 accent-primary"
-        />
-        <span className="w-10 text-sm tabular-nums">{filters.minScore}</span>
-      </Row>
-
-      <Row label="Job type">
-        <div className="flex flex-wrap gap-1.5">
-          {(facets?.job_types ?? []).map(([value, count]) => (
-            <Toggle
-              key={value}
-              active={filters.jobTypes.includes(value)}
-              onClick={() =>
-                setFilters({
-                  ...filters,
-                  jobTypes: filters.jobTypes.includes(value)
-                    ? filters.jobTypes.filter((item) => item !== value)
-                    : [...filters.jobTypes, value],
-                })
-              }
-            >
-              {value} <span className="opacity-60">{count}</span>
-            </Toggle>
-          ))}
-          {facets && facets.job_types.length === 0 && (
-            <span className="text-sm text-muted-foreground">No board published a job type.</span>
-          )}
-        </div>
-      </Row>
-
-      <Row label="Salary">
-        <Input
-          type="number"
-          className="w-36"
-          placeholder="Minimum"
-          value={filters.salaryMin}
-          onChange={(event) => setFilters({ ...filters, salaryMin: event.target.value })}
-        />
-        {facets && (
-          <span className="text-xs text-muted-foreground">
-            {facets.with_salary === 0
-              ? "No job here states a salary — this filter would hide all of them."
-              : `Only ${facets.with_salary} of ${facets.total} jobs state one; the rest will be hidden.`}
-          </span>
-        )}
-      </Row>
-
-      <Row label="Source">
-        <div className="flex flex-wrap gap-1.5">
-          {(facets?.sources ?? []).map(([value, count]) => (
-            <Toggle
-              key={value}
-              active={filters.sources.includes(value)}
-              onClick={() =>
-                setFilters({
-                  ...filters,
-                  sources: filters.sources.includes(value)
-                    ? filters.sources.filter((item) => item !== value)
-                    : [...filters.sources, value],
-                })
-              }
-            >
-              {value} <span className="opacity-60">{count}</span>
-            </Toggle>
-          ))}
-        </div>
-      </Row>
-
-      <Row label="Remote">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={filters.remoteOnly}
-            onChange={(event) => setFilters({ ...filters, remoteOnly: event.target.checked })}
+    <Card>
+      <CardContent className="space-y-5">
+        <div className="relative">
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="h-9 pl-9"
+            placeholder="Search by job title or company, e.g. Stripe"
+            value={filters.q}
+            onChange={(event) => setFilters({ ...filters, q: event.target.value })}
           />
-          Remote only
-          {facets && <span className="text-xs text-muted-foreground">({facets.remote} jobs)</span>}
-        </label>
-      </Row>
+        </div>
 
-      <div className="border-t border-border pt-3">
-        <Button variant="ghost" size="sm" onClick={onClear}>
-          <X /> Clear filters
-        </Button>
-      </div>
-    </Panel>
+        <Row label="Minimum match">
+          <Slider
+            className="w-48"
+            min={0}
+            max={100}
+            step={5}
+            value={[filters.minScore]}
+            onValueChange={([next]) => setFilters({ ...filters, minScore: next ?? 0 })}
+          />
+          <span className="w-10 text-sm tabular-nums">{filters.minScore}</span>
+        </Row>
+
+        <Row label="Job type">
+          <div className="flex flex-wrap gap-1.5">
+            {(facets?.job_types ?? []).map(([value, count]) => (
+              <Toggle
+                key={value}
+                active={filters.jobTypes.includes(value)}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    jobTypes: filters.jobTypes.includes(value)
+                      ? filters.jobTypes.filter((item) => item !== value)
+                      : [...filters.jobTypes, value],
+                  })
+                }
+              >
+                {value} <span className="opacity-60">{count}</span>
+              </Toggle>
+            ))}
+            {facets && facets.job_types.length === 0 && (
+              <span className="text-sm text-muted-foreground">No board published a job type.</span>
+            )}
+          </div>
+        </Row>
+
+        <Row label="Salary">
+          <Input
+            type="number"
+            className="w-40"
+            placeholder="Minimum, e.g. 80000"
+            value={filters.salaryMin}
+            onChange={(event) => setFilters({ ...filters, salaryMin: event.target.value })}
+          />
+          {facets && (
+            <span className="text-xs text-muted-foreground">
+              {facets.with_salary === 0
+                ? "No job here states a salary — this filter would hide all of them."
+                : `Only ${facets.with_salary} of ${facets.total} jobs state one; the rest will be hidden.`}
+            </span>
+          )}
+        </Row>
+
+        <Row label="Source">
+          <div className="flex flex-wrap gap-1.5">
+            {(facets?.sources ?? []).map(([value, count]) => (
+              <Toggle
+                key={value}
+                active={filters.sources.includes(value)}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    sources: filters.sources.includes(value)
+                      ? filters.sources.filter((item) => item !== value)
+                      : [...filters.sources, value],
+                  })
+                }
+              >
+                {value} <span className="opacity-60">{count}</span>
+              </Toggle>
+            ))}
+          </div>
+        </Row>
+
+        <Row label="Remote">
+          <Label className="font-normal">
+            <Checkbox
+              checked={filters.remoteOnly}
+              onCheckedChange={(next) => setFilters({ ...filters, remoteOnly: next === true })}
+            />
+            Remote only
+            {facets && (
+              <span className="text-xs text-muted-foreground">({facets.remote} jobs)</span>
+            )}
+          </Label>
+        </Row>
+
+        <div className="border-t border-border pt-3">
+          <Button variant="ghost" size="sm" onClick={onClear}>
+            <X /> Clear filters
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -406,18 +430,11 @@ function Toggle({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`rounded-full px-2.5 py-1 text-xs transition ${
-        active
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground ring-1 ring-foreground/15 hover:ring-foreground/40"
-      }`}
-    >
-      {children}
-    </button>
+    <Badge variant={active ? "default" : "outline"} aria-pressed={active} asChild>
+      <button type="button" onClick={onClick}>
+        {children}
+      </button>
+    </Badge>
   );
 }
 
@@ -432,30 +449,26 @@ function EmptyJobs({
 }) {
   if (facets && facets.total === 0) {
     return (
-      <Empty>
-        <p className="font-medium text-foreground">No jobs collected yet.</p>
-        <p className="mt-2">
-          JobJarvis reads company job boards once a day. Run the first one now from{" "}
-          <Link className="underline" to="/settings?section=activity">
-            Settings → Activity → Scrape now
-          </Link>
-          , or add more boards there first.
-        </p>
-      </Empty>
+      <EmptyState title="No jobs collected yet.">
+        JobJarvis reads company job boards once a day. Run the first one now from{" "}
+        <Link className="underline" to="/settings?section=activity">
+          Settings → Activity → Scrape now
+        </Link>
+        , or add more boards there first.
+      </EmptyState>
     );
   }
 
   return (
-    <Empty>
-      <p className="font-medium text-foreground">Nothing matches these filters.</p>
+    <EmptyState title="Nothing matches these filters.">
       {filtered && (
-        <p className="mt-2">
+        <p>
           <button type="button" className="underline" onClick={onClear}>
             Clear them
           </button>{" "}
           to see all {facets?.total ?? ""} jobs.
         </p>
       )}
-    </Empty>
+    </EmptyState>
   );
 }

@@ -1,23 +1,21 @@
-import { useParams } from 'react-router-dom';
+import { useParams } from "react-router-dom";
 
-import { NotBuilt, Page } from '@/components/page';
+import { Notice } from "@/components/notice";
+import { PageLayout } from "@/layouts/page-layout";
 
 export function Review() {
   const { jobId } = useParams();
 
   return (
-    <Page
+    <PageLayout
       title="Review & submit"
       description="Nothing is sent to an employer until you have read it here."
     >
-      <NotBuilt>
-        <p className="font-medium">Not built yet.</p>
-        <p className="mt-2">
-          This screen will show the tailored CV for job #{jobId}, the drafted cover letter,
-          and every custom question with its answer — each editable — and a single Submit
-          button that posts to the board&rsquo;s API.
-        </p>
-      </NotBuilt>
-    </Page>
+      <Notice tone="warning" title="Not built yet.">
+        This screen will show the tailored CV for job #{jobId}, the drafted cover letter, and
+        every custom question with its answer — each editable — and a single Submit button that
+        posts to the board&rsquo;s API.
+      </Notice>
+    </PageLayout>
   );
 }

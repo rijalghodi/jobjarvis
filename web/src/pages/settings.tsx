@@ -1,33 +1,43 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  Bot,
   Building2,
   Check,
   Clock,
   FileCode2,
   Loader2,
   RefreshCw,
-  Sparkle,
+  Save,
   Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { z } from "zod";
 
-import { Callout, Empty, Page, Panel } from "@/components/page";
+import { EmptyState } from "@/components/empty-state";
+import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import type {
-  Board,
-  CvTemplate,
-  ModelChoice,
-  ProviderName,
-  ScrapeRun,
-  Settings as SettingsShape,
-} from "@/types";
-import { Choices } from "@/components/chips";
+import { cn } from "@/lib/utils";
+import type { Board, CvTemplate, ModelChoice, ProviderName, ScrapeRun, Settings } from "@/types";
 
 const SECTIONS = [
   { id: "general", label: "General", icon: Clock },
-  { id: "model", label: "Model provider", icon: Sparkle },
+  { id: "model", label: "Model provider", icon: Bot },
   { id: "boards", label: "Boards", icon: Building2 },
   { id: "templates", label: "CV templates", icon: FileCode2 },
   { id: "activity", label: "Activity", icon: RefreshCw },
@@ -41,7 +51,7 @@ const PROVIDER_LABEL: Record<string, string> = {
   openai: "OpenAI",
 };
 
-export function Settings() {
+export function SettingsPage() {
   // The section lives in the URL so an error elsewhere can link straight to the
   // control that fixes it — "no API key" should land on the key field.
   const [params, setParams] = useSearchParams();
@@ -50,44 +60,34 @@ export function Settings() {
     ? requested!
     : "general";
 
-  const [settings, setSettings] = useState<SettingsShape | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [settings, setSettings] = useState<Settings | null>(null);
 
   useEffect(() => {
-    api.get<SettingsShape>("/settings").then(setSettings);
+    api.get<Settings>("/settings").then(setSettings);
   }, []);
 
   async function save(changes: Record<string, unknown>) {
-    setBusy(true);
-    try {
-      setSettings(await api.put<SettingsShape>("/settings", changes));
-    } finally {
-      setBusy(false);
-    }
+    setSettings(await api.put<Settings>("/settings", changes));
   }
 
-  if (!settings) return <Page title="Settings">Loading…</Page>;
+  if (!settings) return <Skeleton className="h-64 w-full rounded-xl" />;
 
   return (
-    <Page title="Settings">
+    <PageLayout title="Settings">
       <div className="grid gap-8 lg:grid-cols-[13rem_1fr]">
         <nav aria-label="Settings sections" className="lg:sticky lg:top-20 lg:self-start">
           <ul className="flex gap-1 overflow-x-auto lg:flex-col">
             {SECTIONS.map(({ id, label, icon: Icon }) => (
               <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => setParams({ section: id }, { replace: true })}
+                <Button
+                  variant={section === id ? "secondary" : "ghost"}
+                  className="w-full justify-start"
                   aria-current={section === id ? "page" : undefined}
-                  className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition ${
-                    section === id
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
+                  onClick={() => setParams({ section: id }, { replace: true })}
                 >
-                  <Icon className="size-4" />
+                  <Icon />
                   {label}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -95,68 +95,167 @@ export function Settings() {
 
         <div className="min-w-0 space-y-6">
           {section === "general" && <General settings={settings} save={save} />}
-          {section === "model" && <Providers settings={settings} save={save} busy={busy} />}
+          {section === "model" && <Providers settings={settings} save={save} />}
           {section === "boards" && <Boards />}
           {section === "templates" && <Templates />}
           {section === "activity" && <Activity />}
         </div>
       </div>
-    </Page>
+    </PageLayout>
+  );
+}
+
+type Save = (changes: Record<string, unknown>) => Promise<void>;
+
+function Panel({
+  title,
+  hint,
+  actions,
+  children,
+}: {
+  title: React.ReactNode;
+  hint?: React.ReactNode;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {hint && <CardDescription>{hint}</CardDescription>}
+        {actions && (
+          <div className="col-start-2 row-span-2 row-start-1 justify-self-end">{actions}</div>
+        )}
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
+  );
+}
+
+/** Label above, controls below.
+ *
+ * A label column fixed wide enough for the longest hint wastes the width every
+ * other row needs; one narrow enough for the labels wraps the hints to four
+ * lines. Stacking sidesteps the choice and survives a narrow window.
+ */
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div>
+        <Label>{label}</Label>
+        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
   );
 }
 
 /* ----------------------------------------------------------------- general -- */
 
-function General({
-  settings,
-  save,
-}: {
-  settings: SettingsShape;
-  save: (changes: Record<string, unknown>) => Promise<void>;
-}) {
-  return (
-    <Panel title="Schedule and retention">
-      <div className="space-y-5">
-        <Field label="Daily scrape" hint={`${settings.boards} active boards`}>
-          <Input
-            type="number"
-            min={0}
-            max={23}
-            className="w-20"
-            value={settings.scrape_hour}
-            onChange={(event) => save({ scrape_hour: Number(event.target.value) })}
-          />
-          <span className="text-sm text-muted-foreground">
-            :{String(settings.scrape_minute).padStart(2, "0")}
-          </span>
-        </Field>
+const generalSchema = z.object({
+  scrape_hour: z.number().int().min(0).max(23),
+  scrape_minute: z.number().int().min(0).max(59),
+  retention_days: z.number().int().min(1, "At least a day, or jobs expire on arrival."),
+});
+type GeneralForm = z.infer<typeof generalSchema>;
 
-        <Field label="Keep jobs for" hint="then marked expired — never deleted">
-          <Input
-            type="number"
-            min={1}
-            className="w-24"
-            value={settings.retention_days}
-            onChange={(event) => save({ retention_days: Number(event.target.value) })}
-          />
-          <span className="text-sm text-muted-foreground">days</span>
-        </Field>
-      </div>
-    </Panel>
+function General({ settings, save }: { settings: Settings; save: Save }) {
+  const form = useForm<GeneralForm>({
+    resolver: zodResolver(generalSchema),
+    defaultValues: {
+      scrape_hour: settings.scrape_hour,
+      scrape_minute: settings.scrape_minute,
+      retention_days: settings.retention_days,
+    },
+  });
+
+  const submit = form.handleSubmit(async (values) => {
+    await save(values);
+    form.reset(values);
+    toast.success("Schedule saved.");
+  });
+
+  const { control, formState } = form;
+
+  return (
+    <form onSubmit={submit} className="space-y-6">
+      <Panel title="Schedule and retention" hint={`${settings.boards} active boards`}>
+        <div className="space-y-5">
+          <Field label="Daily scrape" hint="24-hour clock, in this machine's timezone.">
+            <Controller
+              control={control}
+              name="scrape_hour"
+              render={({ field }) => (
+                <Input
+                  type="number"
+                  min={0}
+                  max={23}
+                  className="w-20"
+                  placeholder="e.g. 6"
+                  value={field.value}
+                  onChange={(event) => field.onChange(Number(event.target.value))}
+                />
+              )}
+            />
+            <span className="text-sm text-muted-foreground">:</span>
+            <Controller
+              control={control}
+              name="scrape_minute"
+              render={({ field }) => (
+                <Input
+                  type="number"
+                  min={0}
+                  max={59}
+                  className="w-20"
+                  placeholder="e.g. 0"
+                  value={field.value}
+                  onChange={(event) => field.onChange(Number(event.target.value))}
+                />
+              )}
+            />
+          </Field>
+
+          <Field label="Keep jobs for" hint="Then marked expired — never deleted.">
+            <Controller
+              control={control}
+              name="retention_days"
+              render={({ field }) => (
+                <Input
+                  type="number"
+                  min={1}
+                  className="w-24"
+                  placeholder="e.g. 60"
+                  value={field.value}
+                  onChange={(event) => field.onChange(Number(event.target.value))}
+                />
+              )}
+            />
+            <span className="text-sm text-muted-foreground">days</span>
+          </Field>
+          {formState.errors.retention_days && (
+            <p className="text-sm text-destructive">{formState.errors.retention_days.message}</p>
+          )}
+        </div>
+      </Panel>
+
+      <Button type="submit" disabled={!formState.isDirty || formState.isSubmitting}>
+        {formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Save />} Save changes
+      </Button>
+    </form>
   );
 }
 
 /* --------------------------------------------------------------- providers -- */
 
-function Providers({
-  settings,
-  save,
-  busy,
-}: {
-  settings: SettingsShape;
-  save: (changes: Record<string, unknown>) => Promise<void>;
-  busy: boolean;
-}) {
+function Providers({ settings, save }: { settings: Settings; save: Save }) {
   return (
     <>
       <Panel
@@ -164,28 +263,39 @@ function Providers({
         hint="Collecting and scoring jobs needs no key. Tailoring a CV and drafting a cover letter do."
       >
         {settings.provider_from_env ? (
-          <Callout>
+          <Notice>
             Forced to <strong>{settings.llm_provider}</strong> by{" "}
             <code>JOBJARVIS_LLM_PROVIDER</code>.
-          </Callout>
+          </Notice>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            <Choices
-              value={[settings.llm_provider]}
-              onChange={(next) => save({ llm_provider: next[0] as ProviderName })}
-              options={settings.providers.map((v) => ({
-                value: v.name,
-                label: v.name,
-                hint: v.has_api_key ? "key saved" : "no key yet",
-              }))}
-              multiple={false}
-            />
+            {settings.providers.map((provider) => {
+              const active = settings.llm_provider === provider.name;
+              return (
+                <Button
+                  key={provider.name}
+                  variant={active ? "secondary" : "outline"}
+                  className="h-auto justify-between px-3 py-2.5 text-left"
+                  onClick={() => save({ llm_provider: provider.name as ProviderName })}
+                >
+                  <span className="block">
+                    <span className="block font-medium">
+                      {PROVIDER_LABEL[provider.name] ?? provider.name}
+                    </span>
+                    <span className={cn("block text-xs font-normal text-muted-foreground")}>
+                      {provider.has_api_key ? "key saved" : "no key yet"}
+                    </span>
+                  </span>
+                  {active && <Check />}
+                </Button>
+              );
+            })}
           </div>
         )}
       </Panel>
 
       {settings.providers.map((provider) => (
-        <ProviderPanel key={provider.name} provider={provider} save={save} busy={busy} />
+        <ProviderPanel key={provider.name} provider={provider} save={save} />
       ))}
 
       <p className="text-xs text-muted-foreground">
@@ -199,16 +309,15 @@ function Providers({
 function ProviderPanel({
   provider,
   save,
-  busy,
 }: {
-  provider: SettingsShape["providers"][number];
-  save: (changes: Record<string, unknown>) => Promise<void>;
-  busy: boolean;
+  provider: Settings["providers"][number];
+  save: Save;
 }) {
   const [key, setKey] = useState("");
   const [models, setModels] = useState<ModelChoice[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   async function loadModels() {
     setLoading(true);
@@ -222,9 +331,21 @@ function ProviderPanel({
     }
   }
 
+  async function saveKey() {
+    setSaving(true);
+    try {
+      await save({ [`${provider.name}_api_key`]: key });
+      setKey("");
+      setModels(null);
+      toast.success(`${PROVIDER_LABEL[provider.name]} key saved.`);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <Panel title={PROVIDER_LABEL[provider.name] ?? provider.name}>
-      <div className="space-y-4">
+      <div className="space-y-5">
         <Field label="API key">
           {provider.key_from_env ? (
             <span className="text-sm text-muted-foreground">
@@ -235,43 +356,45 @@ function ProviderPanel({
               <Input
                 type="password"
                 className="w-72"
-                placeholder={provider.has_api_key ? "••••••••  (saved)" : "paste a key"}
+                placeholder="****"
                 value={key}
                 onChange={(event) => setKey(event.target.value)}
               />
-              <Button
-                onClick={async () => {
-                  await save({ [`${provider.name}_api_key`]: key });
-                  setKey("");
-                  setModels(null);
-                }}
-                disabled={busy || !key}
-              >
-                Save
+              <Button onClick={saveKey} disabled={saving || !key}>
+                {saving ? <Loader2 className="animate-spin" /> : null}
+                {provider.has_api_key ? "Replace" : "Save"}
               </Button>
+              {provider.has_api_key && (
+                <span className="text-xs text-muted-foreground">A key is already saved.</span>
+              )}
             </>
           )}
         </Field>
 
         <Field label="Model" hint="Listed by the provider itself, so a typo cannot reach a render.">
           {models ? (
-            <select
-              className="h-8 max-w-full rounded-lg border border-input bg-transparent px-2 text-sm"
+            <Select
               value={provider.model}
-              onChange={(event) => save({ [`${provider.name}_model`]: event.target.value })}
+              onValueChange={(next) => save({ [`${provider.name}_model`]: next })}
             >
-              {models.some((model) => model.id === provider.model) ? null : (
-                <option value={provider.model}>{provider.model} (not in the list)</option>
-              )}
-              {models.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="w-72">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {models.some((model) => model.id === provider.model) ? null : (
+                  <SelectItem value={provider.model}>{provider.model} (not in the list)</SelectItem>
+                )}
+                {models.map((model) => (
+                  <SelectItem key={model.id} value={model.id}>
+                    {model.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           ) : (
             <Input
               className="w-72"
+              placeholder="e.g. claude-sonnet-5-5"
               defaultValue={provider.model}
               onBlur={(event) =>
                 event.target.value !== provider.model &&
@@ -286,9 +409,9 @@ function ProviderPanel({
           </Button>
         </Field>
 
-        {error && <Callout tone="danger">{error}</Callout>}
+        {error && <Notice tone="destructive">{error}</Notice>}
         {models && models.length === 0 && (
-          <Callout tone="warn">The provider returned no usable chat models for this key.</Callout>
+          <Notice tone="warning">The provider returned no usable chat models for this key.</Notice>
         )}
       </div>
     </Panel>
@@ -297,28 +420,37 @@ function ProviderPanel({
 
 /* ------------------------------------------------------------------ boards -- */
 
+const boardSchema = z.object({
+  source: z.enum(["greenhouse", "lever"]),
+  token: z.string().trim().min(1, "The company nickname from its board URL."),
+});
+type BoardForm = z.infer<typeof boardSchema>;
+
 function Boards() {
   const [boards, setBoards] = useState<Board[]>([]);
-  const [token, setToken] = useState("");
-  const [source, setSource] = useState<"greenhouse" | "lever">("greenhouse");
   const [error, setError] = useState("");
+
+  const form = useForm<BoardForm>({
+    resolver: zodResolver(boardSchema),
+    defaultValues: { source: "greenhouse", token: "" },
+  });
 
   const load = () => api.get<Board[]>("/settings/boards").then(setBoards);
   useEffect(() => {
     load();
   }, []);
 
-  async function add() {
-    if (!token.trim()) return;
+  const submit = form.handleSubmit(async (values) => {
     setError("");
     try {
-      await api.post<Board>("/settings/boards", { source, token });
-      setToken("");
+      await api.post<Board>("/settings/boards", values);
+      form.reset({ source: values.source, token: "" });
       await load();
+      toast.success(`Added ${values.source}/${values.token}.`);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Could not add that board.");
     }
-  }
+  });
 
   return (
     <Panel
@@ -331,31 +463,40 @@ function Boards() {
         </>
       }
     >
-      <div className="flex flex-wrap gap-2">
-        <select
-          className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-          value={source}
-          onChange={(event) => setSource(event.target.value as "greenhouse" | "lever")}
-        >
-          <option value="greenhouse">greenhouse</option>
-          <option value="lever">lever</option>
-        </select>
-        <Input
-          className="w-48"
-          placeholder="stripe"
-          value={token}
-          onChange={(event) => setToken(event.target.value)}
-          onBlur={() => token.trim() && add()}
-          onKeyDown={(event) => event.key === "Enter" && add()}
+      <form onSubmit={submit} className="flex flex-wrap gap-2">
+        <Controller
+          control={form.control}
+          name="source"
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="greenhouse">greenhouse</SelectItem>
+                <SelectItem value="lever">lever</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
         />
-        <Button onClick={add} disabled={!token.trim()}>
+        <Controller
+          control={form.control}
+          name="token"
+          render={({ field }) => (
+            <Input className="w-56" placeholder="Nickname, e.g. stripe" {...field} />
+          )}
+        />
+        <Button type="submit" disabled={form.formState.isSubmitting}>
           Add
         </Button>
-      </div>
+      </form>
 
+      {form.formState.errors.token && (
+        <p className="mt-2 text-sm text-destructive">{form.formState.errors.token.message}</p>
+      )}
       {error && (
         <div className="mt-3">
-          <Callout tone="danger">{error}</Callout>
+          <Notice tone="destructive">{error}</Notice>
         </div>
       )}
 
@@ -424,6 +565,7 @@ function Templates() {
     setName("");
     if (fileInput.current) fileInput.current.value = "";
     await load();
+    toast.success("Template imported.");
   }
 
   return (
@@ -439,9 +581,9 @@ function Templates() {
                 <span className="ml-2 text-warning">changed on disk since import</span>
               )}
             </span>
-            <button
-              type="button"
-              className="text-xs underline"
+            <Button
+              variant="link"
+              size="sm"
               onClick={() => {
                 fetch(`/api/templates/${template.name}/preview`, { method: "POST" })
                   .then(async (response) =>
@@ -456,7 +598,7 @@ function Templates() {
               }}
             >
               Preview
-            </button>
+            </Button>
             {template.removable && (
               <Button
                 variant="ghost"
@@ -477,8 +619,8 @@ function Templates() {
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Input
-          className="w-48"
-          placeholder="my-barista-cv"
+          className="w-56"
+          placeholder="Name it, e.g. my-barista-cv"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -490,7 +632,7 @@ function Templates() {
 
       {error && (
         <div className="mt-3">
-          <Callout tone="danger">{error}</Callout>
+          <Notice tone="destructive">{error}</Notice>
         </div>
       )}
 
@@ -511,7 +653,6 @@ function Templates() {
 function Activity() {
   const [runs, setRuns] = useState<ScrapeRun[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
 
   const load = () => api.get<ScrapeRun[]>("/settings/runs").then(setRuns);
   useEffect(() => {
@@ -520,14 +661,16 @@ function Activity() {
 
   async function scrapeNow() {
     setBusy(true);
-    setMessage("Scraping…");
+    const running = toast.loading("Polling every active board…");
     try {
       const run = await api.post<ScrapeRun>("/settings/scrape");
-      setMessage(
-        `${run.boards} boards, ${run.jobs_found} jobs seen, ${run.jobs_new} new` +
-          (run.error ? ` — last error: ${run.error}` : ""),
-      );
+      toast.success(`${run.boards} boards, ${run.jobs_found} jobs seen, ${run.jobs_new} new`, {
+        id: running,
+        description: run.error ?? undefined,
+      });
       await load();
+    } catch (problem) {
+      toast.error(problem instanceof Error ? problem.message : "Scrape failed.", { id: running });
     } finally {
       setBusy(false);
     }
@@ -544,12 +687,10 @@ function Activity() {
         </Button>
       }
     >
-      {message && <p className="mb-3 text-sm text-muted-foreground">{message}</p>}
-
       {runs === null ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <Skeleton className="h-24 w-full" />
       ) : runs.length === 0 ? (
-        <Empty>No scrape has run yet.</Empty>
+        <EmptyState title="No scrape has run yet." />
       ) : (
         <ul className="divide-y divide-border text-sm">
           {runs.map((run) => (
@@ -571,33 +712,5 @@ function Activity() {
         </ul>
       )}
     </Panel>
-  );
-}
-
-/* ------------------------------------------------------------------ shared -- */
-
-/** Label above, controls below.
- *
- * A label column fixed wide enough for the longest hint wastes the width every
- * other row needs; one narrow enough for the labels wraps the hints to four
- * lines. Stacking sidesteps the choice and survives a narrow window.
- */
-function Field({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div>
-        <span className="block text-sm font-medium">{label}</span>
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
-    </div>
   );
 }
