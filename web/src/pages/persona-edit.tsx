@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { usePersonas } from "@/lib/use-persona";
 import type { Answer, CvDocument, CvOut, CvTemplate, CvVersionSummary, Persona } from "@/types";
+import { Textarea } from "@/components/ui/textarea";
 
 const TABS = ["Preferences", "CV", "Answers", "Auto mode"] as const;
 type Tab = (typeof TABS)[number];
@@ -470,8 +471,8 @@ function Answers({ personaId }: { personaId: number }) {
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
           />
-          <textarea
-            className="min-h-20 w-full rounded-md border border-border p-2 text-sm"
+          <Textarea
+            className="min-h-20 w-full rounded-md"
             placeholder="No — I hold permanent residency."
             value={answer}
             onChange={(event) => setAnswer(event.target.value)}

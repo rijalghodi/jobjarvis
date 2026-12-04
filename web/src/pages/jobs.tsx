@@ -1,14 +1,14 @@
-import { Building2, MapPin, Search, SlidersHorizontal, Wallet, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Building2, MapPin, Search, SlidersHorizontal, Wallet, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { Callout, Empty, Page, Panel } from '@/components/page';
-import { Pagination } from '@/components/pagination';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { api } from '@/lib/api';
-import { usePersonas } from '@/lib/use-persona';
-import type { Facets, Job, JobPage } from '@/types';
+import { Callout, Empty, Page, Panel } from "@/components/page";
+import { Pagination } from "@/components/pagination";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { api } from "@/lib/api";
+import { usePersonas } from "@/lib/use-persona";
+import type { Facets, Job, JobPage } from "@/types";
 
 const PER_PAGE = 25;
 
@@ -22,11 +22,11 @@ type Filters = {
 };
 
 const BLANK: Filters = {
-  q: '',
+  q: "",
   minScore: 0,
   jobTypes: [],
   sources: [],
-  salaryMin: '',
+  salaryMin: "",
   remoteOnly: false,
 };
 
@@ -48,13 +48,13 @@ export function Jobs() {
 
   const criteria = useMemo(() => {
     const params = new URLSearchParams();
-    if (selected) params.set('persona_id', String(selected.id));
-    if (filters.q) params.set('q', filters.q);
-    if (filters.minScore) params.set('min_score', String(filters.minScore));
-    if (filters.salaryMin) params.set('salary_min', filters.salaryMin);
-    if (filters.remoteOnly) params.set('remote_only', 'true');
-    filters.jobTypes.forEach((value) => params.append('job_type', value));
-    filters.sources.forEach((value) => params.append('source', value));
+    if (selected) params.set("persona_id", String(selected.id));
+    if (filters.q) params.set("q", filters.q);
+    if (filters.minScore) params.set("min_score", String(filters.minScore));
+    if (filters.salaryMin) params.set("salary_min", filters.salaryMin);
+    if (filters.remoteOnly) params.set("remote_only", "true");
+    filters.jobTypes.forEach((value) => params.append("job_type", value));
+    filters.sources.forEach((value) => params.append("source", value));
     return params.toString();
   }, [selected, filters]);
 
@@ -64,22 +64,20 @@ export function Jobs() {
   useEffect(() => setOffset(0), [criteria]);
 
   useEffect(() => {
-    api.get<Facets>('/jobs/facets').then(setFacets);
+    api.get<Facets>("/jobs/facets").then(setFacets);
   }, []);
 
   useEffect(() => {
     if (loading) return;
     setPage(null);
     const timer = setTimeout(() => {
-      api
-        .get<JobPage>(`/jobs?${criteria}&limit=${PER_PAGE}&offset=${offset}`)
-        .then(setPage);
+      api.get<JobPage>(`/jobs?${criteria}&limit=${PER_PAGE}&offset=${offset}`).then(setPage);
     }, 200);
     return () => clearTimeout(timer);
   }, [criteria, offset, loading]);
 
   useEffect(() => {
-    if (offset > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (offset > 0) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [offset]);
 
   if (loading) return <Page title="Jobs">Loading…</Page>;
@@ -90,7 +88,7 @@ export function Jobs() {
     return (
       <Page title="Jobs">
         <Empty>
-          Jobs are scored against a persona, and there is none yet.{' '}
+          Jobs are scored against a persona, and there is none yet.{" "}
           <Link className="underline" to="/onboarding">
             Create one
           </Link>
@@ -104,13 +102,11 @@ export function Jobs() {
     <Page
       title="Jobs"
       description={
-        selected
-          ? `Scored against ${selected.name}. Best first.`
-          : 'Pick a persona to see scores.'
+        selected ? `Scored against ${selected.name}. Best first.` : "Pick a persona to see scores."
       }
       actions={
         <Button
-          variant={open || active ? 'default' : 'outline'}
+          variant={open || active ? "default" : "outline"}
           size="lg"
           onClick={() => setOpen(!open)}
         >
@@ -124,10 +120,10 @@ export function Jobs() {
           tone="warn"
           title={`${selected.name} has no preferences yet, so nothing can be scored.`}
         >
-          Every job below shows 0 because there is nothing to match against.{' '}
+          Every job below shows 0 because there is nothing to match against.{" "}
           <Link className="underline" to="/my-persona">
             Add role keywords
-          </Link>{' '}
+          </Link>{" "}
           and the list will sort itself.
         </Callout>
       )}
@@ -177,14 +173,14 @@ function JobRow({ job, score, reason }: { job: Job; score: number; reason: strin
     <li>
       <Link
         to={`/jobs/${job.id}`}
-        className="flex gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:ring-2 hover:ring-primary/40"
+        className="flex gap-4 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:ring-1 hover:ring-primary/40"
       >
         <ScoreDial score={score} />
 
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{job.title}</p>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Building2 className="size-3.5 opacity-60" />
               {job.company}
@@ -218,19 +214,19 @@ function JobRow({ job, score, reason }: { job: Job; score: number; reason: strin
 export function ScoreDial({ score, large = false }: { score: number; large?: boolean }) {
   const tone =
     score >= 80
-      ? 'bg-success/15 text-success'
+      ? "bg-success/15 text-success"
       : score >= 50
-        ? 'bg-primary/10 text-primary'
-        : 'bg-muted text-muted-foreground';
+        ? "bg-primary/10 text-primary"
+        : "bg-muted text-muted-foreground";
 
   return (
     <div
-      className={`flex shrink-0 flex-col items-center justify-center rounded-xl ${tone} ${
-        large ? 'size-20' : 'size-12'
+      className={`flex shrink-0 flex-col items-center justify-center ${tone} ${
+        large ? "size-20 rounded-lg" : "size-14 rounded-md"
       }`}
     >
       <span
-        className={`leading-none font-semibold tabular-nums ${large ? 'text-3xl' : 'text-base'}`}
+        className={`leading-none font-semibold tabular-nums ${large ? "text-3xl" : "text-base"}`}
       >
         {score}
       </span>
@@ -241,15 +237,15 @@ export function ScoreDial({ score, large = false }: { score: number; large?: boo
 
 export function Tag({
   children,
-  tone = 'muted',
+  tone = "muted",
 }: {
   children: React.ReactNode;
-  tone?: 'muted' | 'success' | 'outline';
+  tone?: "muted" | "success" | "outline";
 }) {
   const styles = {
-    muted: 'bg-muted text-muted-foreground',
-    success: 'bg-success/15 text-success',
-    outline: 'ring-1 ring-foreground/15 text-muted-foreground',
+    muted: "bg-muted text-muted-foreground",
+    success: "bg-success/15 text-success",
+    outline: "ring-1 ring-foreground/15 text-muted-foreground",
   } as const;
 
   return (
@@ -261,7 +257,7 @@ export function Tag({
 
 export function salaryLabel(job: Job) {
   if (!job.salary_min && !job.salary_max) return null;
-  const currency = job.currency ?? '';
+  const currency = job.currency ?? "";
   const format = (value: number) => value.toLocaleString();
   if (job.salary_min && job.salary_max && job.salary_min !== job.salary_max) {
     return `${currency} ${format(job.salary_min)}–${format(job.salary_max)}`.trim();
@@ -342,7 +338,7 @@ function FilterPanel({
         {facets && (
           <span className="text-xs text-muted-foreground">
             {facets.with_salary === 0
-              ? 'No job here states a salary — this filter would hide all of them.'
+              ? "No job here states a salary — this filter would hide all of them."
               : `Only ${facets.with_salary} of ${facets.total} jobs state one; the rest will be hidden.`}
           </span>
         )}
@@ -378,9 +374,7 @@ function FilterPanel({
             onChange={(event) => setFilters({ ...filters, remoteOnly: event.target.checked })}
           />
           Remote only
-          {facets && (
-            <span className="text-xs text-muted-foreground">({facets.remote} jobs)</span>
-          )}
+          {facets && <span className="text-xs text-muted-foreground">({facets.remote} jobs)</span>}
         </label>
       </Row>
 
@@ -418,8 +412,8 @@ function Toggle({
       aria-pressed={active}
       className={`rounded-full px-2.5 py-1 text-xs transition ${
         active
-          ? 'bg-primary text-primary-foreground'
-          : 'text-muted-foreground ring-1 ring-foreground/15 hover:ring-foreground/40'
+          ? "bg-primary text-primary-foreground"
+          : "text-muted-foreground ring-1 ring-foreground/15 hover:ring-foreground/40"
       }`}
     >
       {children}
@@ -441,7 +435,7 @@ function EmptyJobs({
       <Empty>
         <p className="font-medium text-foreground">No jobs collected yet.</p>
         <p className="mt-2">
-          JobJarvis reads company job boards once a day. Run the first one now from{' '}
+          JobJarvis reads company job boards once a day. Run the first one now from{" "}
           <Link className="underline" to="/settings?section=activity">
             Settings → Activity → Scrape now
           </Link>
@@ -458,8 +452,8 @@ function EmptyJobs({
         <p className="mt-2">
           <button type="button" className="underline" onClick={onClear}>
             Clear them
-          </button>{' '}
-          to see all {facets?.total ?? ''} jobs.
+          </button>{" "}
+          to see all {facets?.total ?? ""} jobs.
         </p>
       )}
     </Empty>

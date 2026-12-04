@@ -5,16 +5,16 @@ import {
   FileCode2,
   Loader2,
   RefreshCw,
-  Sparkles,
+  Sparkle,
   Trash2,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-import { Callout, Empty, Page, Panel } from '@/components/page';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { api } from '@/lib/api';
+import { Callout, Empty, Page, Panel } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { api } from "@/lib/api";
 import type {
   Board,
   CvTemplate,
@@ -22,44 +22,45 @@ import type {
   ProviderName,
   ScrapeRun,
   Settings as SettingsShape,
-} from '@/types';
+} from "@/types";
+import { Choices } from "@/components/chips";
 
 const SECTIONS = [
-  { id: 'general', label: 'General', icon: Clock },
-  { id: 'model', label: 'Model provider', icon: Sparkles },
-  { id: 'boards', label: 'Boards', icon: Building2 },
-  { id: 'templates', label: 'CV templates', icon: FileCode2 },
-  { id: 'activity', label: 'Activity', icon: RefreshCw },
+  { id: "general", label: "General", icon: Clock },
+  { id: "model", label: "Model provider", icon: Sparkle },
+  { id: "boards", label: "Boards", icon: Building2 },
+  { id: "templates", label: "CV templates", icon: FileCode2 },
+  { id: "activity", label: "Activity", icon: RefreshCw },
 ] as const;
 
-type SectionId = (typeof SECTIONS)[number]['id'];
+type SectionId = (typeof SECTIONS)[number]["id"];
 
 /** Their own spelling. `capitalize` turns "openai" into "Openai". */
 const PROVIDER_LABEL: Record<string, string> = {
-  anthropic: 'Anthropic',
-  openai: 'OpenAI',
+  anthropic: "Anthropic",
+  openai: "OpenAI",
 };
 
 export function Settings() {
   // The section lives in the URL so an error elsewhere can link straight to the
   // control that fixes it — "no API key" should land on the key field.
   const [params, setParams] = useSearchParams();
-  const requested = params.get('section') as SectionId | null;
+  const requested = params.get("section") as SectionId | null;
   const section: SectionId = SECTIONS.some((item) => item.id === requested)
     ? requested!
-    : 'general';
+    : "general";
 
   const [settings, setSettings] = useState<SettingsShape | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api.get<SettingsShape>('/settings').then(setSettings);
+    api.get<SettingsShape>("/settings").then(setSettings);
   }, []);
 
   async function save(changes: Record<string, unknown>) {
     setBusy(true);
     try {
-      setSettings(await api.put<SettingsShape>('/settings', changes));
+      setSettings(await api.put<SettingsShape>("/settings", changes));
     } finally {
       setBusy(false);
     }
@@ -77,11 +78,11 @@ export function Settings() {
                 <button
                   type="button"
                   onClick={() => setParams({ section: id }, { replace: true })}
-                  aria-current={section === id ? 'page' : undefined}
+                  aria-current={section === id ? "page" : undefined}
                   className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap transition ${
                     section === id
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
                   <Icon className="size-4" />
@@ -93,11 +94,11 @@ export function Settings() {
         </nav>
 
         <div className="min-w-0 space-y-6">
-          {section === 'general' && <General settings={settings} save={save} />}
-          {section === 'model' && <Providers settings={settings} save={save} busy={busy} />}
-          {section === 'boards' && <Boards />}
-          {section === 'templates' && <Templates />}
-          {section === 'activity' && <Activity />}
+          {section === "general" && <General settings={settings} save={save} />}
+          {section === "model" && <Providers settings={settings} save={save} busy={busy} />}
+          {section === "boards" && <Boards />}
+          {section === "templates" && <Templates />}
+          {section === "activity" && <Activity />}
         </div>
       </div>
     </Page>
@@ -126,7 +127,7 @@ function General({
             onChange={(event) => save({ scrape_hour: Number(event.target.value) })}
           />
           <span className="text-sm text-muted-foreground">
-            :{String(settings.scrape_minute).padStart(2, '0')}
+            :{String(settings.scrape_minute).padStart(2, "0")}
           </span>
         </Field>
 
@@ -164,56 +165,32 @@ function Providers({
       >
         {settings.provider_from_env ? (
           <Callout>
-            Forced to <strong>{settings.llm_provider}</strong> by{' '}
+            Forced to <strong>{settings.llm_provider}</strong> by{" "}
             <code>JOBJARVIS_LLM_PROVIDER</code>.
           </Callout>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            {settings.providers.map((provider) => (
-              <button
-                key={provider.name}
-                type="button"
-                onClick={() => save({ llm_provider: provider.name as ProviderName })}
-                disabled={busy}
-                className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                  settings.llm_provider === provider.name
-                    ? 'bg-primary text-primary-foreground'
-                    : 'ring-1 ring-foreground/15 hover:ring-foreground/40'
-                }`}
-              >
-                <span>
-                  <span className="block font-medium">
-                    {PROVIDER_LABEL[provider.name] ?? provider.name}
-                  </span>
-                  <span
-                    className={`block text-xs ${
-                      settings.llm_provider === provider.name
-                        ? 'text-primary-foreground/70'
-                        : 'text-muted-foreground'
-                    }`}
-                  >
-                    {provider.has_api_key ? 'key saved' : 'no key yet'}
-                  </span>
-                </span>
-                {settings.llm_provider === provider.name && <Check className="size-4" />}
-              </button>
-            ))}
+            <Choices
+              value={[settings.llm_provider]}
+              onChange={(next) => save({ llm_provider: next[0] as ProviderName })}
+              options={settings.providers.map((v) => ({
+                value: v.name,
+                label: v.name,
+                hint: v.has_api_key ? "key saved" : "no key yet",
+              }))}
+              multiple={false}
+            />
           </div>
         )}
       </Panel>
 
       {settings.providers.map((provider) => (
-        <ProviderPanel
-          key={provider.name}
-          provider={provider}
-          save={save}
-          busy={busy}
-        />
+        <ProviderPanel key={provider.name} provider={provider} save={save} busy={busy} />
       ))}
 
       <p className="text-xs text-muted-foreground">
-        Keys are stored unencrypted in <code>data/app.db</code>. The <code>data/</code>{' '}
-        folder is gitignored — do not commit it or share it as a backup.
+        Keys are stored unencrypted in <code>data/app.db</code>. The <code>data/</code> folder is
+        gitignored — do not commit it or share it as a backup.
       </p>
     </>
   );
@@ -224,22 +201,22 @@ function ProviderPanel({
   save,
   busy,
 }: {
-  provider: SettingsShape['providers'][number];
+  provider: SettingsShape["providers"][number];
   save: (changes: Record<string, unknown>) => Promise<void>;
   busy: boolean;
 }) {
-  const [key, setKey] = useState('');
+  const [key, setKey] = useState("");
   const [models, setModels] = useState<ModelChoice[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   async function loadModels() {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       setModels(await api.get<ModelChoice[]>(`/settings/providers/${provider.name}/models`));
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'Could not list models.');
+      setError(problem instanceof Error ? problem.message : "Could not list models.");
     } finally {
       setLoading(false);
     }
@@ -258,14 +235,14 @@ function ProviderPanel({
               <Input
                 type="password"
                 className="w-72"
-                placeholder={provider.has_api_key ? '••••••••  (saved)' : 'paste a key'}
+                placeholder={provider.has_api_key ? "••••••••  (saved)" : "paste a key"}
                 value={key}
                 onChange={(event) => setKey(event.target.value)}
               />
               <Button
                 onClick={async () => {
                   await save({ [`${provider.name}_api_key`]: key });
-                  setKey('');
+                  setKey("");
                   setModels(null);
                 }}
                 disabled={busy || !key}
@@ -276,10 +253,7 @@ function ProviderPanel({
           )}
         </Field>
 
-        <Field
-          label="Model"
-          hint="Listed by the provider itself, so a typo cannot reach a render."
-        >
+        <Field label="Model" hint="Listed by the provider itself, so a typo cannot reach a render.">
           {models ? (
             <select
               className="h-8 max-w-full rounded-lg border border-input bg-transparent px-2 text-sm"
@@ -308,15 +282,13 @@ function ProviderPanel({
 
           <Button variant="outline" size="sm" onClick={loadModels} disabled={loading}>
             {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-            {models ? 'Refresh' : 'List models'}
+            {models ? "Refresh" : "List models"}
           </Button>
         </Field>
 
         {error && <Callout tone="danger">{error}</Callout>}
         {models && models.length === 0 && (
-          <Callout tone="warn">
-            The provider returned no usable chat models for this key.
-          </Callout>
+          <Callout tone="warn">The provider returned no usable chat models for this key.</Callout>
         )}
       </div>
     </Panel>
@@ -327,24 +299,24 @@ function ProviderPanel({
 
 function Boards() {
   const [boards, setBoards] = useState<Board[]>([]);
-  const [token, setToken] = useState('');
-  const [source, setSource] = useState<'greenhouse' | 'lever'>('greenhouse');
-  const [error, setError] = useState('');
+  const [token, setToken] = useState("");
+  const [source, setSource] = useState<"greenhouse" | "lever">("greenhouse");
+  const [error, setError] = useState("");
 
-  const load = () => api.get<Board[]>('/settings/boards').then(setBoards);
+  const load = () => api.get<Board[]>("/settings/boards").then(setBoards);
   useEffect(() => {
     load();
   }, []);
 
   async function add() {
     if (!token.trim()) return;
-    setError('');
+    setError("");
     try {
-      await api.post<Board>('/settings/boards', { source, token });
-      setToken('');
+      await api.post<Board>("/settings/boards", { source, token });
+      setToken("");
       await load();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'Could not add that board.');
+      setError(problem instanceof Error ? problem.message : "Could not add that board.");
     }
   }
 
@@ -353,9 +325,9 @@ function Boards() {
       title="Boards"
       hint={
         <>
-          A token is the company nickname in its board URL —{' '}
-          <code>job-boards.greenhouse.io/stripe</code> is <code>stripe</code>. Neither
-          Greenhouse nor Lever publishes a directory, so this list is curated by hand.
+          A token is the company nickname in its board URL —{" "}
+          <code>job-boards.greenhouse.io/stripe</code> is <code>stripe</code>. Neither Greenhouse
+          nor Lever publishes a directory, so this list is curated by hand.
         </>
       }
     >
@@ -363,7 +335,7 @@ function Boards() {
         <select
           className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
           value={source}
-          onChange={(event) => setSource(event.target.value as 'greenhouse' | 'lever')}
+          onChange={(event) => setSource(event.target.value as "greenhouse" | "lever")}
         >
           <option value="greenhouse">greenhouse</option>
           <option value="lever">lever</option>
@@ -374,7 +346,7 @@ function Boards() {
           value={token}
           onChange={(event) => setToken(event.target.value)}
           onBlur={() => token.trim() && add()}
-          onKeyDown={(event) => event.key === 'Enter' && add()}
+          onKeyDown={(event) => event.key === "Enter" && add()}
         />
         <Button onClick={add} disabled={!token.trim()}>
           Add
@@ -391,9 +363,7 @@ function Boards() {
         {boards.map((board) => (
           <li key={board.id} className="flex items-center gap-3 py-2.5 text-sm">
             <span className="w-24 shrink-0 text-muted-foreground">{board.source}</span>
-            <span
-              className={board.active ? 'font-medium' : 'text-muted-foreground line-through'}
-            >
+            <span className={board.active ? "font-medium" : "text-muted-foreground line-through"}>
               {board.token}
             </span>
             <span className="flex-1 truncate text-xs">
@@ -413,7 +383,7 @@ function Boards() {
                 await load();
               }}
             >
-              {board.active ? 'Disable' : 'Enable'}
+              {board.active ? "Disable" : "Enable"}
             </Button>
           </li>
         ))}
@@ -426,11 +396,11 @@ function Boards() {
 
 function Templates() {
   const [templates, setTemplates] = useState<CvTemplate[]>([]);
-  const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const load = () => api.get<CvTemplate[]>('/templates').then(setTemplates);
+  const load = () => api.get<CvTemplate[]>("/templates").then(setTemplates);
   useEffect(() => {
     load();
   }, []);
@@ -439,20 +409,20 @@ function Templates() {
     const file = fileInput.current?.files?.[0];
     if (!file || !name) return;
 
-    setError('');
+    setError("");
     const body = new FormData();
-    body.append('name', name);
-    body.append('file', file);
+    body.append("name", name);
+    body.append("file", file);
 
-    const response = await fetch('/api/templates/import', { method: 'POST', body });
+    const response = await fetch("/api/templates/import", { method: "POST", body });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
-      setError(typeof detail.detail === 'string' ? detail.detail : 'Import failed.');
+      setError(typeof detail.detail === "string" ? detail.detail : "Import failed.");
       return;
     }
 
-    setName('');
-    if (fileInput.current) fileInput.current.value = '';
+    setName("");
+    if (fileInput.current) fileInput.current.value = "";
     await load();
   }
 
@@ -464,7 +434,7 @@ function Templates() {
             <span className="w-40 shrink-0 font-medium">{template.name}</span>
             <span className="flex-1 text-xs text-muted-foreground">
               {template.label}
-              {template.builtin ? ' — ships with the app, editable' : ' — imported, read-only'}
+              {template.builtin ? " — ships with the app, editable" : " — imported, read-only"}
               {template.modified_on_disk && (
                 <span className="ml-2 text-warning">changed on disk since import</span>
               )}
@@ -473,16 +443,16 @@ function Templates() {
               type="button"
               className="text-xs underline"
               onClick={() => {
-                fetch(`/api/templates/${template.name}/preview`, { method: 'POST' })
+                fetch(`/api/templates/${template.name}/preview`, { method: "POST" })
                   .then(async (response) =>
                     response.ok
-                      ? window.open(URL.createObjectURL(await response.blob()), '_blank')
+                      ? window.open(URL.createObjectURL(await response.blob()), "_blank")
                       : setError(
                           (await response.json().catch(() => ({}))).detail?.message ??
-                            'Preview failed.',
+                            "Preview failed.",
                         ),
                   )
-                  .catch(() => setError('Preview failed.'));
+                  .catch(() => setError("Preview failed."));
               }}
             >
               Preview
@@ -494,7 +464,7 @@ function Templates() {
                 aria-label={`Remove ${template.name}`}
                 className="text-muted-foreground hover:text-destructive"
                 onClick={async () => {
-                  await fetch(`/api/templates/${template.name}`, { method: 'DELETE' });
+                  await fetch(`/api/templates/${template.name}`, { method: "DELETE" });
                   await load();
                 }}
               >
@@ -526,8 +496,8 @@ function Templates() {
 
       <p className="mt-3 text-xs text-muted-foreground">
         An imported template is immutable: remove and re-import to change one. A template is
-        executable code — it cannot run shell commands, but it can read files this app can
-        reach. Import templates you wrote or have read.
+        executable code — it cannot run shell commands, but it can read files this app can reach.
+        Import templates you wrote or have read.
       </p>
     </Panel>
   );
@@ -541,21 +511,21 @@ function Templates() {
 function Activity() {
   const [runs, setRuns] = useState<ScrapeRun[] | null>(null);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
 
-  const load = () => api.get<ScrapeRun[]>('/settings/runs').then(setRuns);
+  const load = () => api.get<ScrapeRun[]>("/settings/runs").then(setRuns);
   useEffect(() => {
     load();
   }, []);
 
   async function scrapeNow() {
     setBusy(true);
-    setMessage('Scraping…');
+    setMessage("Scraping…");
     try {
-      const run = await api.post<ScrapeRun>('/settings/scrape');
+      const run = await api.post<ScrapeRun>("/settings/scrape");
       setMessage(
         `${run.boards} boards, ${run.jobs_found} jobs seen, ${run.jobs_new} new` +
-          (run.error ? ` — last error: ${run.error}` : ''),
+          (run.error ? ` — last error: ${run.error}` : ""),
       );
       await load();
     } finally {
@@ -591,13 +561,11 @@ function Activity() {
                 {new Date(run.started_at).toLocaleString()}
               </time>
               <span className="flex-1 tabular-nums">
-                {run.boards} boards · {run.jobs_found} seen ·{' '}
-                <span className={run.jobs_new ? 'font-medium' : ''}>{run.jobs_new} new</span>
-                {run.applied ? ` · ${run.applied} applied` : ''}
+                {run.boards} boards · {run.jobs_found} seen ·{" "}
+                <span className={run.jobs_new ? "font-medium" : ""}>{run.jobs_new} new</span>
+                {run.applied ? ` · ${run.applied} applied` : ""}
               </span>
-              {run.error && (
-                <span className="truncate text-xs text-destructive">{run.error}</span>
-              )}
+              {run.error && <span className="truncate text-xs text-destructive">{run.error}</span>}
             </li>
           ))}
         </ul>

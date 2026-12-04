@@ -1,8 +1,9 @@
-import { X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, X } from "lucide-react";
+import { useState } from "react";
+import { cn } from "cn";
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 /** Free-text tags with suggestions.
  *
@@ -20,14 +21,14 @@ export function Chips({
   placeholder?: string;
   suggestions?: string[];
 }) {
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState("");
 
   function add(item: string) {
     const clean = item.trim();
     if (!clean) return;
     if (value.some((existing) => existing.toLowerCase() === clean.toLowerCase())) return;
     onChange([...value, clean]);
-    setDraft('');
+    setDraft("");
   }
 
   const unused = suggestions.filter(
@@ -41,7 +42,7 @@ export function Chips({
           {value.map((item) => (
             <span
               key={item}
-              className="inline-flex items-center gap-1 rounded-full bg-primary py-1 pr-1 pl-2.5 text-xs font-medium text-primary-foreground"
+              className="inline-flex items-center gap-1 rounded-full bg-primary/10 py-1 pr-1 pl-2.5 text-xs font-medium text-primary"
             >
               {item}
               <button
@@ -67,7 +68,7 @@ export function Chips({
           // Committing on blur means leaving the field is enough.
           onBlur={() => add(draft)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ',') {
+            if (event.key === "Enter" || event.key === ",") {
               event.preventDefault();
               add(draft);
             }
@@ -125,18 +126,18 @@ export function Choices({
                     : [option.value],
               )
             }
-            className={`rounded-lg border px-3 py-2.5 text-left text-sm transition ${
-              active
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-card hover:border-ring'
-            }`}
+            className={cn(
+              "relative rounded-lg border px-3 py-2.5 text-left text-sm transition",
+              "border-border bg-card hover:border-ring",
+              active && "border-primary/50 bg-primary/5 text-primary",
+            )}
           >
             <span className="block font-medium">{option.label}</span>
             {option.hint && (
-              <span className={`block text-xs ${active ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
-                {option.hint}
-              </span>
+              <span className={cn("block text-xs text-muted-foreground")}>{option.hint}</span>
             )}
+
+            {active && <Check className="size-4 text-primary absolute right-2 top-3" />}
           </button>
         );
       })}

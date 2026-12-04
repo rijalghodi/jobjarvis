@@ -1,19 +1,19 @@
-import { Briefcase, FileText, Settings as SettingsIcon, UserRound } from 'lucide-react';
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Briefcase, FileText, Settings as SettingsIcon, UserRound } from "lucide-react";
+import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { PersonaSwitcher } from '@/components/persona-switcher';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { PersonaProvider, usePersonas } from '@/lib/use-persona';
-import { ThemeProvider } from '@/lib/theme';
-import { Applications } from '@/pages/applications';
-import { JobDetail } from '@/pages/job-detail';
-import { Jobs } from '@/pages/jobs';
-import { MyPersona } from '@/pages/my-persona';
-import { Onboarding } from '@/pages/onboarding';
-import { PersonaEdit } from '@/pages/persona-edit';
-import { Personas } from '@/pages/personas';
-import { Review } from '@/pages/review';
-import { Settings } from '@/pages/settings';
+import { PersonaSwitcher } from "@/components/persona-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { PersonaProvider, usePersonas } from "@/lib/use-persona";
+import { ThemeProvider } from "@/lib/theme";
+import { Applications } from "@/pages/applications";
+import { JobDetail } from "@/pages/job-detail";
+import { Jobs } from "@/pages/jobs";
+import { MyPersona } from "@/pages/my-persona";
+import { Onboarding } from "@/pages/onboarding";
+import { PersonaEdit } from "@/pages/persona-edit";
+import { Personas } from "@/pages/personas";
+import { Review } from "@/pages/review";
+import { Settings } from "@/pages/settings";
 
 /** `Persona` here means *this* persona's settings.
  *
@@ -21,10 +21,10 @@ import { Settings } from '@/pages/settings';
  * for the one thing you do far more often — editing the hunt you are on.
  */
 const NAV = [
-  { to: '/jobs', label: 'Jobs', icon: Briefcase },
-  { to: '/applications', label: 'Applications', icon: FileText },
-  { to: '/my-persona', label: 'Persona', icon: UserRound },
-  { to: '/settings', label: 'Settings', icon: SettingsIcon },
+  { to: "/jobs", label: "Jobs", icon: Briefcase },
+  { to: "/applications", label: "Applications", icon: FileText },
+  { to: "/my-persona", label: "Persona", icon: UserRound },
+  { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 export function App() {
@@ -44,7 +44,7 @@ function Shell() {
   // First run has nothing to show and nothing to score against, so it starts
   // where the decisions are rather than on an empty list.
   const needsOnboarding = !loading && personas.length === 0;
-  const onOnboarding = location.pathname === '/onboarding';
+  const onOnboarding = location.pathname === "/onboarding";
 
   if (needsOnboarding && !onOnboarding) {
     return <Navigate to="/onboarding" replace />;
@@ -69,8 +69,8 @@ function Shell() {
                   className={({ isActive }) =>
                     `flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition ${
                       isActive
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`
                   }
                 >

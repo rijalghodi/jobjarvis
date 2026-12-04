@@ -8,19 +8,22 @@ import {
   Globe,
   Loader2,
   MapPin,
+  Sparkle,
   Sparkles,
+  Star,
   Wallet,
+  Wand,
   Zap,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
 
-import { Callout, Panel } from '@/components/page';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { api } from '@/lib/api';
-import { usePersonas } from '@/lib/use-persona';
-import { ScoreDial, Tag, salaryLabel } from '@/pages/jobs';
-import type { JobDetail as JobDetailShape, Prepared } from '@/types';
+import { Callout, Panel } from "@/components/page";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { usePersonas } from "@/lib/use-persona";
+import { ScoreDial, Tag, salaryLabel } from "@/pages/jobs";
+import type { JobDetail as JobDetailShape, Prepared } from "@/types";
 
 export function JobDetail() {
   const { jobId } = useParams();
@@ -32,7 +35,7 @@ export function JobDetail() {
   const [problem, setProblem] = useState<{ message: string; output?: string } | null>(null);
 
   useEffect(() => {
-    const suffix = selected ? `?persona_id=${selected.id}` : '';
+    const suffix = selected ? `?persona_id=${selected.id}` : "";
     api.get<JobDetailShape>(`/jobs/${jobId}${suffix}`).then(setDetail);
   }, [jobId, selected]);
 
@@ -43,7 +46,7 @@ export function JobDetail() {
     setPrepared(null);
     try {
       setPrepared(
-        await api.post<Prepared>('/applications/prepare', {
+        await api.post<Prepared>("/applications/prepare", {
           persona_id: selected.id,
           job_id: Number(jobId),
           with_cover_letter: true,
@@ -108,7 +111,7 @@ export function JobDetail() {
 
         <dl className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
           <Fact icon={Wallet} label="Salary" value={salaryLabel(job)} fallback="Not published" />
-          <Fact icon={Globe} label="Workplace" value={job.remote ? 'Remote' : job.location} />
+          <Fact icon={Globe} label="Workplace" value={job.remote ? "Remote" : job.location} />
           <Fact icon={FileText} label="Employment" value={job.job_type} />
           <Fact
             icon={CalendarDays}
@@ -124,19 +127,16 @@ export function JobDetail() {
             </Button>
           ) : (
             <Button size="lg" onClick={tailor} disabled={working || !selected}>
-              {working ? <Loader2 className="animate-spin" /> : <Sparkles />}
-              {working ? 'Writing…' : 'Tailor CV and cover letter'}
+              {working ? <Loader2 className="animate-spin" /> : <Wand />}
+              {working ? "Writing…" : "Tailor CV and cover letter"}
             </Button>
           )}
 
-          <a
-            href={job.url}
-            target="_blank"
-            rel="noreferrer"
-            className={buttonVariants({ variant: 'outline', size: 'lg' })}
-          >
-            Open posting <ExternalLink />
-          </a>
+          <Button asChild size="lg" variant="ghost" disabled={working}>
+            <a href={job.url} target="_blank" rel="noreferrer">
+              Open posting <ExternalLink />
+            </a>
+          </Button>
 
           <span className="flex-1" />
           <p className="text-xs text-muted-foreground">Scored: {detail.reason}</p>
@@ -154,7 +154,7 @@ export function JobDetail() {
 
       <Panel title="Description">
         <article className="max-w-prose text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-          {job.description || 'No description was returned by the board.'}
+          {job.description || "No description was returned by the board."}
         </article>
       </Panel>
     </div>
@@ -165,7 +165,7 @@ function Fact({
   icon: Icon,
   label,
   value,
-  fallback = 'Not stated',
+  fallback = "Not stated",
 }: {
   icon: typeof Building2;
   label: string;
@@ -178,7 +178,7 @@ function Fact({
         <Icon className="size-3.5" />
         {label}
       </dt>
-      <dd className={`mt-1 truncate text-sm ${value ? 'font-medium' : 'text-muted-foreground'}`}>
+      <dd className={`mt-1 truncate text-sm ${value ? "font-medium" : "text-muted-foreground"}`}>
         {value || fallback}
       </dd>
     </div>
@@ -191,7 +191,7 @@ function Result({ prepared }: { prepared: Prepared }) {
   const { rationale } = prepared;
 
   return (
-    <section className="overflow-hidden rounded-xl bg-card ring-2 ring-primary/40">
+    <section className="overflow-hidden rounded-xl bg-card ring-1 ring-primary/40">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
         <div>
           <h2 className="font-heading font-semibold">Tailored for this job</h2>
@@ -200,10 +200,10 @@ function Result({ prepared }: { prepared: Prepared }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <a href={prepared.pdf_url} download className={buttonVariants({ size: 'sm' })}>
+          <a href={prepared.pdf_url} download className={buttonVariants({ size: "sm" })}>
             <Download /> Download PDF
           </a>
-          <Link to="/applications" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+          <Link to="/applications" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             All applications
           </Link>
         </div>
@@ -212,8 +212,8 @@ function Result({ prepared }: { prepared: Prepared }) {
       {prepared.template_fell_back && (
         <div className="px-5 pt-5">
           <Callout tone="warn">
-            Rendered with <code>{prepared.template}</code> — the template this persona names
-            was removed.
+            Rendered with <code>{prepared.template}</code> — the template this persona names was
+            removed.
           </Callout>
         </div>
       )}
@@ -226,7 +226,7 @@ function Result({ prepared }: { prepared: Prepared }) {
         className="h-[620px] w-full border-b border-border bg-muted"
       >
         <p className="p-5 text-sm text-muted-foreground">
-          Your browser will not display the PDF inline.{' '}
+          Your browser will not display the PDF inline.{" "}
           <a className="underline" href={prepared.pdf_url} download>
             Download it instead
           </a>
@@ -262,8 +262,8 @@ function Result({ prepared }: { prepared: Prepared }) {
       </div>
 
       <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
-        Read it before you use it — the bullets are rewritten by a model, and this screen is
-        where a wrong one gets caught.
+        Read it before you use it — the bullets are rewritten by a model, and this screen is where a
+        wrong one gets caught.
       </p>
     </section>
   );
@@ -273,7 +273,7 @@ function Change({ label, items }: { label: string; items?: string[] }) {
   if (!items || items.length === 0) return null;
   return (
     <li>
-      <span className="font-medium text-foreground">{label}:</span> {items.join(', ')}
+      <span className="font-medium text-foreground">{label}:</span> {items.join(", ")}
     </li>
   );
 }
@@ -281,10 +281,10 @@ function Change({ label, items }: { label: string; items?: string[] }) {
 function Problem({ problem }: { problem: { message: string; output?: string } }) {
   // Two of the three refusals are fixed on another screen, so the message that
   // names the fix also links to it — otherwise the reader has to go hunting.
-  const fix = problem.message.includes('no CV yet')
-    ? { to: '/my-persona', label: 'Fill in the CV' }
+  const fix = problem.message.includes("no CV yet")
+    ? { to: "/my-persona", label: "Fill in the CV" }
     : /api key|provider/i.test(problem.message)
-      ? { to: '/settings?section=model', label: 'Open model settings' }
+      ? { to: "/settings?section=model", label: "Open model settings" }
       : null;
 
   return (
@@ -308,7 +308,7 @@ function readProblem(error: unknown): { message: string; output?: string } {
   if (error instanceof Error) {
     try {
       const parsed = JSON.parse(error.message);
-      if (parsed && typeof parsed === 'object' && 'message' in parsed) {
+      if (parsed && typeof parsed === "object" && "message" in parsed) {
         return { message: String(parsed.message), output: parsed.output };
       }
     } catch {
@@ -316,5 +316,5 @@ function readProblem(error: unknown): { message: string; output?: string } {
     }
     return { message: error.message };
   }
-  return { message: 'Something went wrong.' };
+  return { message: "Something went wrong." };
 }

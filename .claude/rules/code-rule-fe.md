@@ -1,0 +1,51 @@
+# Code Rules
+
+## Packages
+
+- Use `yarn` to install packages and `yarn dlx` to run one-off CLIs.
+
+## UI
+
+- Use shadcn/ui components (Radix UI variant) first.
+- If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it.
+- Use `lucide-react` for icons.
+- Style with Tailwind classes. Write custom CSS only when Tailwind can't do it.
+- Use motion for motion style, do not add too much, use it mindfully to enhance user experience.
+- Make component reusable and composable.
+
+## Components
+
+- Use named exports only. No default exports.
+  ```tsx
+  export function LoginForm() { ... }
+  ```
+- Name files in kebab-case: `login-form.tsx`, `data-helper.ts`.
+
+## Forms
+
+- Use `react-hook-form` for form state.
+- Use `zod` for validation, connected with `@hookform/resolvers/zod`.
+- Add informative placeholder text to all inputs, use "****" for password fields.
+
+## State
+
+- Prefer local state and server props (Inertia).
+- Use `zustand` only for state that is truly global and shared across unrelated pages.
+
+## Folder Structure
+
+```
+web/
+├── css/
+├── images/
+└── src/
+    ├── components/
+    │   ├── ui/              # shadcn components (do not edit by hand unless needed)
+    │   └── component-name.tsx  # components derived from ./ui
+    ├── hooks/               # reusable React hooks
+    ├── layouts/             # page layouts
+    ├── lib/                 # reusable non-React functions
+    ├── pages/               # pages, one file per route
+    │   └── <route-name>.tsx
+    types.ts               # shared TypeScript types
+```

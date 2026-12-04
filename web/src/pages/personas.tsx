@@ -1,28 +1,28 @@
-import { Check, Copy, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Check, Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
-import { Callout, Page } from '@/components/page';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { api } from '@/lib/api';
-import { initials } from '@/lib/persona-color';
-import { usePersonas } from '@/lib/use-persona';
-import type { Persona } from '@/types';
+import { Callout, Page } from "@/components/page";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { initials } from "@/lib/persona-color";
+import { usePersonas } from "@/lib/use-persona";
+import type { Persona } from "@/types";
 
 export function Personas() {
   const { personas, selected, select, refresh, loading } = usePersonas();
   const navigate = useNavigate();
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState("");
 
   if (loading) return <Page title="Personas">Loading…</Page>;
 
   async function remove(persona: Persona) {
-    setProblem('');
+    setProblem("");
     try {
       await api.delete(`/personas/${persona.id}`);
       await refresh();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Could not remove that persona.');
+      setProblem(error instanceof Error ? error.message : "Could not remove that persona.");
     }
   }
 
@@ -31,7 +31,7 @@ export function Personas() {
       title="Switch persona"
       description="One job hunt each: its own preferences, CV, answer bank and applications."
       actions={
-        <Link to="/onboarding" className={buttonVariants({ size: 'lg' })}>
+        <Link to="/onboarding" className={buttonVariants({ size: "lg" })}>
           <Plus /> New persona
         </Link>
       }
@@ -46,7 +46,6 @@ export function Personas() {
             active={persona.id === selected?.id}
             onSelect={() => {
               select(persona.id);
-              navigate('/jobs');
             }}
             onRemove={() => remove(persona)}
           />
@@ -68,26 +67,24 @@ function PersonaCard({
   onRemove: () => void;
 }) {
   const profile = [
-    persona.role_keywords.length ? persona.role_keywords.slice(0, 3).join(', ') : null,
-    persona.seniority.length ? persona.seniority.join('/') : null,
-    persona.remote_only ? 'remote only' : persona.locations.slice(0, 2).join(', ') || null,
+    persona.role_keywords.length ? persona.role_keywords.slice(0, 3).join(", ") : null,
+    persona.seniority.length ? persona.seniority.join("/") : null,
+    persona.remote_only ? "remote only" : persona.locations.slice(0, 2).join(", ") || null,
     persona.salary_floor ? `${persona.currency} ${persona.salary_floor.toLocaleString()}+` : null,
   ].filter(Boolean);
 
   return (
     <li
       className={`relative rounded-xl bg-card p-4 transition ${
-        active ? 'ring-2 ring-primary' : 'ring-1 ring-foreground/10 hover:ring-foreground/25'
+        active
+          ? "ring-1 ring-primary/50 bg-primary/5"
+          : "ring-1 ring-foreground/10 hover:ring-foreground/25"
       }`}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        className="flex w-full items-start gap-3 text-left"
-      >
+      <button type="button" onClick={onSelect} className="flex w-full items-start gap-3 text-left">
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-            active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+            active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
           }`}
         >
           {initials(persona.name)}
@@ -98,7 +95,7 @@ function PersonaCard({
             {active && <Check className="size-4 shrink-0 text-primary" />}
           </span>
           <span className="mt-0.5 block text-sm text-muted-foreground">
-            {profile.length ? profile.join(' · ') : 'No preferences set yet'}
+            {profile.length ? profile.join(" · ") : "No preferences set yet"}
           </span>
           {persona.auto_apply && (
             <span className="mt-2 inline-block rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
@@ -109,18 +106,17 @@ function PersonaCard({
       </button>
 
       <div className="mt-3 flex items-center gap-2 border-t border-border pt-3">
-        <Link
-          to={`/personas/${persona.id}`}
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-        >
-          <Pencil /> Edit
-        </Link>
-        <Link
-          to={`/onboarding?clone=${persona.id}`}
-          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-        >
-          <Copy /> Clone
-        </Link>
+        <Button asChild variant="outline" size="sm">
+          <Link to={`/personas/${persona.id}`}>
+            <Pencil /> Edit
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="sm">
+          <Link to={`/onboarding?clone=${persona.id}`}>
+            <Copy /> Clone
+          </Link>
+        </Button>
+
         <span className="flex-1" />
         {!active && (
           <Button variant="secondary" size="sm" onClick={onSelect}>

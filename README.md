@@ -11,7 +11,10 @@ Built for one person. See [DESIGN.md](DESIGN.md) for why every piece is the way 
 docker compose up --build
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000>. This is the only path where PDF rendering works
+out of the box, because the image carries Tectonic and a warmed TeX cache.
+
+To run it on your own machine instead, see [Run it without Docker](#run-it-without-docker).
 
 Everything the app owns lives in `./data` — database, personas, CVs, generated PDFs.
 Back it up by copying the folder. It is gitignored.
@@ -74,18 +77,86 @@ the whole set, so "1–25 of 1,517" is honest rather than "200, probably". Chang
 filter returns to the first page, because re-ranking makes page 4 of the old result
 set meaningless.
 
-## Develop
+## Run it without Docker
+
+The app is one Python process. It serves the API and, if the frontend has been
+built, the frontend too — so there is nothing to orchestrate.
+
+### What you need
+
+| | Version | Needed for |
+| --- | --- | --- |
+| Python | 3.13 or newer | the app |
+| Node | 22 (20.19+ also works) | building the frontend |
+| Yarn | 1.x — the repo has a `yarn.lock` | building the frontend |
+| Tectonic | any | rendering CVs to PDF, and nothing else |
+
+### One-time setup
+
+```bash
+git clone <this repo> && cd jobjarvis
+
+python3 -m venv .venv
+source .venv/bin/activate          # .venv\Scripts\activate on Windows
+pip install -e .
+
+cd web && yarn install && yarn build && cd ..
+```
+
+`pip install -e .` puts the `jobjarvis` command on your PATH for as long as the
+virtualenv is active. `yarn build` writes `web/dist`, which the Python app serves;
+skip it and you get a working API with no interface.
+
+### Start it
+
+```bash
+jobjarvis serve                    # http://localhost:8000
+```
+
+That is the whole thing: database, scheduler, API and interface in one process. The
+database and everything else appear under `./data` on first start — no `jobjarvis
+init` needed, though the command exists if you want it to happen now.
+
+Useful flags: `--port 8130` to move it, `--host 127.0.0.1` to stop it listening on
+the network (the default `0.0.0.0` suits the container, not a laptop).
+
+### Working on the frontend
 
 Two processes, because Vite serves the frontend with hot reload and proxies `/api`
 to the Python app:
 
 ```bash
-pip install -e .          # once
-jobjarvis serve --reload  # :8000
-
-cd web && yarn install    # once
-yarn dev                  # :5173  <- open this one
+jobjarvis serve --reload           # :8000  — API, restarts on Python edits
+cd web && yarn dev                 # :5173  <- open this one
 ```
+
+Open **5173**, not 8000: in this mode 8000 serves whatever `yarn build` last wrote,
+which is almost certainly stale. Run `yarn build` again before going back to the
+single-process setup.
+
+### Tectonic, for PDFs
+
+Everything works without it — scraping, scoring, filters, tailoring the CV text —
+right up to the moment a PDF is produced, where **Tailor CV and cover letter** stops
+with *"tectonic is not installed"*. Install it when you want the PDF:
+
+```bash
+brew install tectonic              # macOS
+cargo install tectonic             # anywhere with Rust
+```
+
+Debian and Ubuntu do not package it; take the static binary from the
+[releases page](https://github.com/tectonic-typesetting/tectonic/releases) and put
+it on your PATH, which is what the Dockerfile does.
+
+The first compile downloads ~42MB of TeX support files and takes minutes; after that
+it is under a second. The cache lives in `data/cache/tectonic`, so it survives
+restarts — unlike a fresh container, which is why the image bakes one in.
+
+### Optional environment
+
+Copy `.env.example` to `.env` if you would rather keep API keys out of the database;
+see [Configure](#configure). Nothing in it is required.
 
 ## Commands
 
@@ -141,11 +212,8 @@ minutes, warm it is under a second. The image warms the cache at build time and
 keeps it at `/srv/tectonic-cache`, outside the data volume, so a fresh container is
 fast on its first render too.
 
-For local development outside Docker, install it yourself:
-
-```bash
-brew install tectonic        # macOS
-```
+Outside Docker you install it yourself — see
+[Tectonic, for PDFs](#tectonic-for-pdfs).
 
 ## CV templates
 
