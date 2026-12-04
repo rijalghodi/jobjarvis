@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import re
 
-import yaml
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from app import config
+from app import cv as cv_store
+from app.cv import CvDocument
 from app.db import get_session
-from app.models import Answer, Persona
+from app.models import Answer, Application, CvVersion, Persona
 
 router = APIRouter(prefix="/personas", tags=["personas"])
 
@@ -26,6 +27,7 @@ class PersonaIn(BaseModel):
     currency: str = "USD"
     timezone_name: str | None = None
     remote_only: bool = False
+    cv_template_name: str = config.DEFAULT_TEMPLATE
     auto_apply: bool = False
     auto_min_score: int = 80
     auto_daily_cap: int = 10
@@ -35,6 +37,27 @@ class PersonaIn(BaseModel):
 class AnswerIn(BaseModel):
     question: str
     answer: str
+
+
+class CvIn(BaseModel):
+    """A new version of the master CV. Saving inserts; it never overwrites."""
+
+    document: CvDocument
+    note: str = ""
+
+
+class CvOut(BaseModel):
+    document: CvDocument
+    version_id: int | None
+    created_at: str | None
+    note: str
+
+
+class VersionOut(BaseModel):
+    id: int
+    schema_version: int
+    note: str
+    created_at: str
 
 
 def slugify(name: str) -> str:
@@ -70,9 +93,7 @@ def show(persona_id: int, session: Session = Depends(get_session)) -> Persona:
 
 
 @router.put("/{persona_id}")
-def update(
-    persona_id: int, body: PersonaIn, session: Session = Depends(get_session)
-) -> Persona:
+def update(persona_id: int, body: PersonaIn, session: Session = Depends(get_session)) -> Persona:
     persona = load(session, persona_id)
     for field, value in body.model_dump().items():
         setattr(persona, field, value)
@@ -83,34 +104,108 @@ def update(
     return persona
 
 
+@router.delete("/{persona_id}", status_code=204)
+def destroy(persona_id: int, session: Session = Depends(get_session)) -> None:
+    """Remove a persona and everything scoped to it.
+
+    Refused once it has applications: those are permanent by design, and a
+    deleted persona would orphan the record of what an employer received.
+    """
+    persona = load(session, persona_id)
+
+    applications = session.exec(
+        select(Application).where(Application.persona_id == persona_id)
+    ).all()
+    if applications:
+        raise HTTPException(
+            409,
+            f"{persona.name} has {len(applications)} application(s). "
+            "Applications are permanent, so the persona behind them cannot be removed.",
+        )
+
+    for answer in session.exec(select(Answer).where(Answer.persona_id == persona_id)).all():
+        session.delete(answer)
+    for version in session.exec(select(CvVersion).where(CvVersion.persona_id == persona_id)).all():
+        session.delete(version)
+
+    session.delete(persona)
+    session.commit()
+
+
+# ------------------------------------------------------------- the master CV --
+
+
 @router.get("/{persona_id}/cv")
-def show_cv(persona_id: int, session: Session = Depends(get_session)) -> dict:
-    """The master CV. A file on disk, edited through the form."""
-    persona = load(session, persona_id)
-    path = config.cv_path(persona.slug)
-    if not path.exists():
-        return {}
+def show_cv(persona_id: int, session: Session = Depends(get_session)) -> CvOut:
+    """The current CV: the newest version, or an empty document."""
+    load(session, persona_id)
+    version = cv_store.current(session, persona_id)
 
-    return yaml.safe_load(path.read_text()) or {}
+    if version is None:
+        return CvOut(document=CvDocument(), version_id=None, created_at=None, note="")
+
+    return CvOut(
+        document=CvDocument.model_validate(version.content),
+        version_id=version.id,
+        created_at=version.created_at.isoformat(),
+        note=version.note,
+    )
 
 
-@router.put("/{persona_id}/cv")
-def update_cv(
-    persona_id: int, body: dict, session: Session = Depends(get_session)
-) -> dict:
-    persona = load(session, persona_id)
-    path = config.cv_path(persona.slug)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(body, sort_keys=False, allow_unicode=True))
+@router.put("/{persona_id}/cv", status_code=201)
+def update_cv(persona_id: int, body: CvIn, session: Session = Depends(get_session)) -> CvOut:
+    """Insert a new version. History accrues without anyone remembering to snapshot."""
+    load(session, persona_id)
+    version = cv_store.save(session, persona_id, body.document, note=body.note)
 
-    return body
+    return CvOut(
+        document=CvDocument.model_validate(version.content),
+        version_id=version.id,
+        created_at=version.created_at.isoformat(),
+        note=version.note,
+    )
+
+
+@router.get("/{persona_id}/cv/versions")
+def cv_versions(persona_id: int, session: Session = Depends(get_session)) -> list[VersionOut]:
+    load(session, persona_id)
+
+    return [
+        VersionOut(
+            id=version.id or 0,
+            schema_version=version.schema_version,
+            note=version.note,
+            created_at=version.created_at.isoformat(),
+        )
+        for version in cv_store.history(session, persona_id)
+    ]
+
+
+@router.get("/{persona_id}/cv/versions/{version_id}")
+def cv_version(
+    persona_id: int, version_id: int, session: Session = Depends(get_session)
+) -> CvOut:
+    """An older version, for comparison. Versions are never edited, only read."""
+    load(session, persona_id)
+    version = session.get(CvVersion, version_id)
+
+    if version is None or version.persona_id != persona_id:
+        raise HTTPException(404, "No such CV version")
+
+    return CvOut(
+        document=CvDocument.model_validate(version.content),
+        version_id=version.id,
+        created_at=version.created_at.isoformat(),
+        note=version.note,
+    )
+
+
+# -------------------------------------------------------------- answer bank --
 
 
 @router.get("/{persona_id}/answers")
 def answers(persona_id: int, session: Session = Depends(get_session)) -> list[Answer]:
-    return list(
-        session.exec(select(Answer).where(Answer.persona_id == persona_id)).all()
-    )
+    return list(session.exec(select(Answer).where(Answer.persona_id == persona_id)).all())
 
 
 @router.post("/{persona_id}/answers", status_code=201)
@@ -121,9 +216,7 @@ def store_answer(
     load(session, persona_id)
 
     existing = session.exec(
-        select(Answer).where(
-            Answer.persona_id == persona_id, Answer.question == body.question
-        )
+        select(Answer).where(Answer.persona_id == persona_id, Answer.question == body.question)
     ).first()
 
     answer = existing or Answer(persona_id=persona_id, question=body.question, answer="")

@@ -26,7 +26,14 @@ async def lifespan(app: FastAPI):
     scheduler.stop()
 
 
-app = FastAPI(title="JobJarvis", lifespan=lifespan)
+# telemetry off: this is a personal tool that should phone nobody. It also avoids
+# fastapi 0.165 calling opentelemetry's get_logger with positional arguments that
+# opentelemetry-api 1.46 made keyword-only, which 500s every request.
+app = FastAPI(
+    title="JobJarvis",
+    lifespan=lifespan,
+    telemetry={"tracing": False, "metrics": False, "logs": False},
+)
 app.include_router(api)
 
 

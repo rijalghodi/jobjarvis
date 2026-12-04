@@ -6,9 +6,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.detail ?? `${response.status} ${response.statusText}`);
+    const body = await response.json().catch(() => ({}));
+    const detail = body.detail;
+    // A render failure arrives as an object carrying Tectonic's own output. Keep
+    // it intact rather than flattening it to "[object Object]".
+    throw new Error(
+      typeof detail === 'string'
+        ? detail
+        : detail
+          ? JSON.stringify(detail)
+          : `${response.status} ${response.statusText}`,
+    );
   }
+
+  // 204 has no body at all; calling json() on it throws.
+  if (response.status === 204) return undefined as T;
 
   return response.json() as Promise<T>;
 }
@@ -21,4 +33,5 @@ export const api = {
     request<T>(path, { method: 'PUT', body: JSON.stringify(body) }),
   patch: <T,>(path: string, body: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  delete: (path: string) => request<void>(path, { method: 'DELETE' }),
 };

@@ -1,0 +1,39 @@
+% Layout commands for the default CV template.
+%
+% This file is NOT templated: it is copied through verbatim, so Jinja delimiters
+% here would never be substituted. Keep presentation here, content in main.tex.
+
+\ProvidesPackage{jobjarvis}
+
+\usepackage[margin=1.7cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+\definecolor{ink}{HTML}{111111}
+\definecolor{muted}{HTML}{555555}
+\definecolor{rule}{HTML}{CCCCCC}
+
+\color{ink}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% Section heading with a hairline under it.
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[{\color{rule}\titlerule[0.4pt]}]
+\titlespacing{\section}{0pt}{10pt}{4pt}
+
+% \entry{role}{organisation}{dates}{location}
+\newcommand{\entry}[4]{%
+  \textbf{#1}\hfill\textcolor{muted}{#3}\\%
+  \textcolor{muted}{#2\ifx\relax#4\relax\else\ \textperiodcentered\ #4\fi}\par%
+  \vspace{2pt}%
+}
+
+% Tight bullets: a CV should not waste vertical space.
+\newlist{points}{itemize}{1}
+\setlist[points]{leftmargin=1.1em, itemsep=1pt, topsep=2pt, parsep=0pt, label=\textbullet}
+
+\newcommand{\contactsep}{\ \textcolor{rule}{|}\ }

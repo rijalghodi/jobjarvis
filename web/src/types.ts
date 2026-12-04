@@ -10,6 +10,7 @@ export type Persona = {
   currency: string;
   timezone_name: string | null;
   remote_only: boolean;
+  cv_template_name: string;
   auto_apply: boolean;
   auto_min_score: number;
   auto_daily_cap: number;
@@ -19,13 +20,69 @@ export type Persona = {
 export type Job = {
   id: number;
   source: 'greenhouse' | 'lever';
+  external_id: string;
+  fingerprint: string;
   title: string;
   company: string;
   location: string | null;
   url: string;
   description: string;
+  job_type: string | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  currency: string | null;
   remote: boolean;
   status: 'active' | 'expired';
+  first_seen: string;
+  last_seen: string;
+  posted_at: string | null;
+};
+
+export type JobDetail = {
+  job: Job;
+  score: number;
+  reason: string;
+  /** False for every current source: submitting needs a per-board key. */
+  easy_apply: boolean;
+  apply_reason: string;
+  apply_docs: string | null;
+};
+
+/** What the data actually holds, so filters can show real counts. */
+export type Facets = {
+  job_types: [string, number][];
+  sources: [string, number][];
+  total: number;
+  with_salary: number;
+  remote: number;
+  salary_range: [number, number] | null;
+};
+
+export type Answer = {
+  id: number;
+  persona_id: number;
+  question: string;
+  answer: string;
+  updated_at: string;
+};
+
+export type TailorRationale = {
+  kept_experience?: string[];
+  dropped_experience?: string[];
+  reworded?: string[];
+  kept_projects?: string[];
+  skill_groups?: string[];
+  notes?: string;
+};
+
+export type Prepared = {
+  application: Application;
+  tailored_cv: CvDocument;
+  rationale: TailorRationale;
+  cover_letter: string | null;
+  template: string;
+  template_fell_back: boolean;
+  pdf_url: string;
 };
 
 export type ScoredJob = {
@@ -34,10 +91,42 @@ export type ScoredJob = {
   reason: string;
 };
 
+/** One page of jobs, with the size of the whole filtered set. */
+export type JobPage = {
+  items: ScoredJob[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+/** An application with enough of its job to be readable without another fetch. */
+export type ApplicationRow = {
+  application: Application;
+  job_title: string;
+  company: string;
+  job_url: string;
+  persona_name: string;
+};
+
+export type ApplicationPage = {
+  items: ApplicationRow[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+/** A model the provider says this key can use. */
+export type ModelChoice = {
+  id: string;
+  label: string;
+};
+
 export type Application = {
   id: number;
   persona_id: number;
   job_id: number;
+  cv_version_id: number | null;
+  cv_template_name: string;
   cv_pdf_path: string | null;
   cover_letter: string | null;
   status: 'prepared' | 'submitted' | 'rejected' | 'interview' | 'offer';
@@ -48,13 +137,123 @@ export type Application = {
   submitted_at: string | null;
 };
 
+export type ProviderName = 'anthropic' | 'openai';
+
+export type Provider = {
+  name: ProviderName;
+  model: string;
+  /** The key itself is never sent to the browser, only whether one is set. */
+  has_api_key: boolean;
+  key_from_env: boolean;
+};
+
 export type Settings = {
   scrape_hour: number;
   scrape_minute: number;
   retention_days: number;
-  has_api_key: boolean;
-  api_key_from_env: boolean;
+  llm_provider: ProviderName;
+  provider_from_env: boolean;
+  providers: Provider[];
   boards: number;
+};
+
+export type Board = {
+  id: number;
+  source: 'greenhouse' | 'lever';
+  token: string;
+  label: string;
+  active: boolean;
+  last_ok_at: string | null;
+  last_error: string | null;
+  last_job_count: number | null;
+};
+
+export type CvTemplate = {
+  name: string;
+  label: string;
+  description: string;
+  entry: string;
+  cv_schema_version: number;
+  builtin: boolean;
+  editable: boolean;
+  removable: boolean;
+  files: string[];
+  bundle_sha256: string;
+  imported_at: string | null;
+  /** An imported bundle no longer matching the hash recorded at import. */
+  modified_on_disk: boolean;
+};
+
+export type CvTemplateFile = {
+  name: string;
+  path: string;
+  content: string;
+  editable: boolean;
+};
+
+/** The CV document. One shape for the master CV and the tailored output. */
+export type CvDocument = {
+  schema_version: number;
+  basics: {
+    name: string;
+    headline: string;
+    email: string;
+    phone: string;
+    location: string;
+    links: { label: string; url: string }[];
+  };
+  summary: string;
+  experience: {
+    id: string;
+    organisation: string;
+    role: string;
+    location: string;
+    start: string;
+    end: string | null;
+    bullets: string[];
+    tags: string[];
+  }[];
+  education: {
+    id: string;
+    institution: string;
+    qualification: string;
+    field: string;
+    location: string;
+    start: string;
+    end: string | null;
+    notes: string;
+  }[];
+  /** `skills`, not `items`: see DESIGN.md section 5. */
+  skills: { group: string; skills: string[] }[];
+  projects: {
+    id: string;
+    name: string;
+    url: string;
+    summary: string;
+    bullets: string[];
+    tags: string[];
+  }[];
+  certifications: { name: string; issuer: string; date: string; url: string }[];
+  languages: { name: string; level: string }[];
+  extra_sections: {
+    title: string;
+    entries: { heading: string; detail: string; bullets: string[] }[];
+  }[];
+  order: string[];
+};
+
+export type CvOut = {
+  document: CvDocument;
+  version_id: number | null;
+  created_at: string | null;
+  note: string;
+};
+
+export type CvVersionSummary = {
+  id: number;
+  schema_version: number;
+  note: string;
+  created_at: string;
 };
 
 export type ScrapeRun = {

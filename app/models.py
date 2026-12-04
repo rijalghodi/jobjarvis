@@ -4,7 +4,7 @@ The rule from the design: SQLite holds what you query, files hold what you open.
 So the master CV and generated PDFs are paths here, not blobs.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import List, Optional
 
@@ -13,7 +13,7 @@ from sqlmodel import Field, Relationship, SQLModel
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Source(StrEnum):
@@ -51,6 +51,10 @@ class Persona(SQLModel, table=True):
     timezone_name: str | None = None
     remote_only: bool = False
 
+    # Which template its applications render with by default. Free text: a
+    # barista persona and an engineer persona want different layouts.
+    cv_template_name: str = "default"
+
     # Auto mode. Off by default, per persona, never global.
     auto_apply: bool = False
     auto_min_score: int = 80
@@ -59,6 +63,7 @@ class Persona(SQLModel, table=True):
 
     answers: List["Answer"] = Relationship(back_populates="persona")
     applications: List["Application"] = Relationship(back_populates="persona")
+    cv_versions: List["CvVersion"] = Relationship(back_populates="persona")
 
 
 class Job(SQLModel, table=True):
@@ -108,6 +113,14 @@ class Application(SQLModel, table=True):
     persona_id: int = Field(foreign_key="persona.id", index=True)
     job_id: int = Field(foreign_key="job.id", index=True)
 
+    # Provenance. The PDF alone records the output and loses the input: without
+    # these, editing your CV in March orphans the application you sent in January.
+    cv_version_id: int | None = Field(default=None, foreign_key="cvversion.id")
+    tailored_cv: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    tailor_rationale: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    # Free text, no foreign key: a template may be removed and this must still open.
+    cv_template_name: str = "default"
+
     cv_pdf_path: str | None = None
     # A snapshot, not a reference: the answer bank may change, this must not.
     answers_sent: dict = Field(default_factory=dict, sa_column=Column(JSON))
@@ -123,8 +136,51 @@ class Application(SQLModel, table=True):
     persona: Optional[Persona] = Relationship(back_populates="applications")
 
 
+class CvVersion(SQLModel, table=True):
+    """Append-only history of a persona's master CV. Never UPDATEd.
+
+    Saving the CV form inserts a row rather than overwriting one, so history
+    accrues without anyone remembering to snapshot it. The newest row for a
+    persona is the current CV.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    persona_id: int = Field(foreign_key="persona.id", index=True)
+
+    # The CV document. See app/cv.py for the shape and DESIGN.md section 5.
+    content: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    # The shape of `content`, not the position in history: that is `id`.
+    schema_version: int = 1
+    note: str = ""
+    created_at: datetime = Field(default_factory=now)
+
+    persona: Optional[Persona] = Relationship(back_populates="cv_versions")
+
+
+class Board(SQLModel, table=True):
+    """One ATS board to poll: the company nickname from its board URL.
+
+    Was a YAML file, which contradicted the Settings screen that was always meant
+    to manage these. A row can also record whether the token last worked, so a
+    dead one surfaces in the UI instead of failing silently at 6am forever.
+    """
+
+    __table_args__ = (UniqueConstraint("source", "token", name="uq_board_source_token"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    source: Source
+    token: str
+    label: str = ""
+    active: bool = True
+
+    last_ok_at: datetime | None = None
+    last_error: str | None = None
+    last_job_count: int | None = None
+    created_at: datetime = Field(default_factory=now)
+
+
 class Setting(SQLModel, table=True):
-    """Single-row key/value settings, including the Anthropic API key."""
+    """Single-row key/value settings, including the LLM API keys."""
 
     key: str = Field(primary_key=True)
     value: str

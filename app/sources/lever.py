@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -27,6 +27,7 @@ def parse(entry: dict, company: str) -> FetchedJob:
     categories = entry.get("categories") or {}
     location = categories.get("location")
     workplace = (entry.get("workplaceType") or "").casefold()
+    salary_low, salary_high, currency = salary_range(entry)
 
     return FetchedJob(
         source=Source.lever,
@@ -37,13 +38,33 @@ def parse(entry: dict, company: str) -> FetchedJob:
         location=location,
         description=strip_html(entry.get("descriptionPlain") or entry.get("description", "")),
         job_type=categories.get("commitment"),
+        salary_min=salary_low,
+        salary_max=salary_high,
+        currency=currency,
         remote=workplace == "remote" or bool(location and "remote" in location.casefold()),
         posted_at=parse_epoch(entry.get("createdAt")),
         raw=entry,
     )
 
 
+def salary_range(entry: dict) -> tuple[int | None, int | None, str | None]:
+    """Lever publishes `salaryRange` when a company fills it in — rarely.
+
+    Only yearly figures are taken: an hourly rate compared against a yearly floor
+    would make every contract role look wildly underpaid.
+    """
+    band = entry.get("salaryRange") or {}
+    if "year" not in (band.get("interval") or "").casefold():
+        return None, None, None
+
+    def amount(key: str) -> int | None:
+        value = band.get(key)
+        return int(value) if isinstance(value, int | float) and value > 0 else None
+
+    return amount("min"), amount("max"), band.get("currency")
+
+
 def parse_epoch(value: int | None) -> datetime | None:
     if not value:
         return None
-    return datetime.fromtimestamp(value / 1000, tz=timezone.utc)
+    return datetime.fromtimestamp(value / 1000, tz=UTC)

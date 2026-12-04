@@ -1,4 +1,9 @@
-"""SQLite engine and session handling."""
+"""SQLite engine, session handling, and first-run setup.
+
+There is no migration tool. `create_all` creates missing tables and never alters
+an existing one, so a schema change means migrating fresh: `jobjarvis reset`.
+That is affordable while jobs are re-scrapable and no real application exists.
+"""
 
 from __future__ import annotations
 
@@ -21,6 +26,19 @@ def init_db() -> None:
     from app import models  # noqa: F401
 
     SQLModel.metadata.create_all(engine)
+
+    from app import boards, templates_store
+
+    templates_store.ensure_default()
+    with Session(engine) as session:
+        boards.seed(session)
+
+
+def reset_db() -> None:
+    """Drop the database and rebuild it. The documented way to change the schema."""
+    config.DB_PATH.unlink(missing_ok=True)
+    engine.dispose()
+    init_db()
 
 
 def get_session() -> Iterator[Session]:

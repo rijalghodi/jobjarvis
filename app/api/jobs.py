@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
-from app import scoring
+from app import apply, scoring
 from app.db import get_session
-from app.models import Job, JobStatus, Persona
+from app.models import Job, JobStatus, Persona, Source
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -19,34 +19,150 @@ class ScoredJob(BaseModel):
     reason: str
 
 
+class Facets(BaseModel):
+    """What the data actually contains, so the filter UI offers real options.
+
+    Boards leave `job_type` and salary unset far more often than you would expect,
+    so the counts are shown next to each filter: a filter that would hide almost
+    everything should say so before you apply it.
+    """
+
+    job_types: list[tuple[str, int]]
+    sources: list[tuple[str, int]]
+    total: int
+    with_salary: int
+    remote: int
+    salary_range: tuple[int, int] | None
+
+
+class JobPage(BaseModel):
+    """One page of results, plus the size of the whole set.
+
+    The total has to come back with the page: scoring happens in Python after
+    SQL has narrowed the rows, so the browser cannot work out how many results
+    exist from the page alone.
+    """
+
+    items: list[ScoredJob]
+    total: int
+    limit: int
+    offset: int
+
+
+class JobDetail(BaseModel):
+    job: Job
+    score: int
+    reason: str
+    easy_apply: bool
+    apply_reason: str
+    apply_docs: str | None
+
+
 @router.get("")
 def index(
     persona_id: int | None = None,
     status: JobStatus = JobStatus.active,
     min_score: int = 0,
-    limit: int = 100,
+    q: str | None = None,
+    job_type: list[str] | None = Query(default=None),
+    source: list[Source] | None = Query(default=None),
+    salary_min: int | None = None,
+    remote_only: bool = False,
+    limit: int = Query(default=25, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session),
-) -> list[ScoredJob]:
+) -> JobPage:
     """Jobs, scored against a persona when one is given, best first."""
-    jobs = list(session.exec(select(Job).where(Job.status == status)).all())
+    query = select(Job).where(Job.status == status)
+
+    if q:
+        pattern = f"%{q.strip()}%"
+        query = query.where(
+            func.lower(Job.title).like(pattern.lower())
+            | func.lower(Job.company).like(pattern.lower())
+        )
+    if source:
+        query = query.where(Job.source.in_(source))
+    if remote_only:
+        query = query.where(Job.remote.is_(True))
+    if salary_min is not None:
+        # A job with no stated salary is not evidence either way, but someone who
+        # sets a floor is asking to see only jobs that clear it.
+        query = query.where(
+            func.coalesce(Job.salary_max, Job.salary_min, 0) >= salary_min
+        )
+
+    jobs = list(session.exec(query).all())
+
+    if job_type:
+        wanted = {value.casefold() for value in job_type}
+        jobs = [job for job in jobs if (job.job_type or "").casefold() in wanted]
 
     persona = session.get(Persona, persona_id) if persona_id else None
+
     if persona is None:
-        return [ScoredJob(job=job, score=0, reason="no persona selected") for job in jobs[:limit]]
+        scored = [ScoredJob(job=job, score=0, reason="no persona selected") for job in jobs]
+    else:
+        scored = []
+        for job in jobs:
+            result = scoring.score(job, persona)
+            if result.total >= min_score:
+                scored.append(ScoredJob(job=job, score=result.total, reason=result.reason()))
+        scored.sort(key=lambda entry: entry.score, reverse=True)
 
-    scored = []
+    return JobPage(
+        items=scored[offset : offset + limit],
+        total=len(scored),
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get("/facets")
+def facets(
+    status: JobStatus = JobStatus.active, session: Session = Depends(get_session)
+) -> Facets:
+    jobs = list(session.exec(select(Job).where(Job.status == status)).all())
+
+    types: dict[str, int] = {}
+    sources: dict[str, int] = {}
+    salaries: list[int] = []
+
     for job in jobs:
-        result = scoring.score(job, persona)
-        if result.total >= min_score:
-            scored.append(ScoredJob(job=job, score=result.total, reason=result.reason()))
+        if job.job_type:
+            types[job.job_type] = types.get(job.job_type, 0) + 1
+        sources[job.source.value] = sources.get(job.source.value, 0) + 1
+        value = job.salary_max or job.salary_min
+        if value:
+            salaries.append(value)
 
-    scored.sort(key=lambda entry: entry.score, reverse=True)
-    return scored[:limit]
+    return Facets(
+        job_types=sorted(types.items(), key=lambda item: -item[1]),
+        sources=sorted(sources.items(), key=lambda item: -item[1]),
+        total=len(jobs),
+        with_salary=len(salaries),
+        remote=sum(1 for job in jobs if job.remote),
+        salary_range=(min(salaries), max(salaries)) if salaries else None,
+    )
 
 
 @router.get("/{job_id}")
-def show(job_id: int, session: Session = Depends(get_session)) -> Job:
+def show(
+    job_id: int, persona_id: int | None = None, session: Session = Depends(get_session)
+) -> JobDetail:
     job = session.get(Job, job_id)
     if job is None:
         raise HTTPException(404, "No such job")
-    return job
+
+    persona = session.get(Persona, persona_id) if persona_id else None
+    result = scoring.score(job, persona) if persona else None
+    capability = apply.capability(job)
+
+    return JobDetail(
+        job=job,
+        score=result.total if result else 0,
+        reason=result.reason() if result else "no persona selected",
+        easy_apply=capability.easy_apply,
+        apply_reason=capability.reason,
+        apply_docs=capability.docs,
+    )

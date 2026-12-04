@@ -12,7 +12,13 @@ dependencies = [
     "httpx>=0.28",
     "pyyaml>=6.0",
     "anthropic>=0.75",
+    "openai>=2.0",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
     "python-dotenv>=1.1",
+    # fastapi 0.165's telemetry calls opentelemetry's get_logger positionally;
+    # 1.46 made those arguments keyword-only. Unpin when fastapi catches up.
+    "opentelemetry-api<1.46",
 ]
 
 [project.scripts]
@@ -27,3 +33,16 @@ include = ["app*"]
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I", "UP", "B", "RUF"]
+ignore = [
+    # `Depends(get_session)` as a default is FastAPI's documented idiom, not a bug:
+    # FastAPI resolves it per request rather than once at import.
+    "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# models.py cannot use `from __future__ import annotations`, because SQLAlchemy
+# resolves relationship annotations at runtime. typing.List/Optional stay with it.
+"app/models.py" = ["UP006", "UP035", "UP045"]

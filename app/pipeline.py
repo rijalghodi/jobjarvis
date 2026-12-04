@@ -17,7 +17,7 @@ TIMEOUT = httpx.Timeout(30.0)
 
 
 def scrape() -> ScrapeRun:
-    """Poll every configured board and record what happened."""
+    """Poll every active board and record what happened, per board and overall."""
     run = ScrapeRun()
 
     with Session(engine) as session:
@@ -27,18 +27,26 @@ def scrape() -> ScrapeRun:
 
         try:
             with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
-                for source, token in boards.load():
+                for board in boards.active(session):
                     run.boards += 1
                     try:
-                        fetched = FETCHERS[source](client, token)
+                        fetched = FETCHERS[board.source](client, board.token)
                     except httpx.HTTPError as error:
-                        run.error = f"{source.value}/{token}: {error}"
+                        message = f"{board.source.value}/{board.token}: {error}"
+                        run.error = message
+                        # Remembered on the board too, so a permanently dead token
+                        # is visible in the UI instead of failing silently daily.
+                        boards.record_result(session, board, error=str(error))
                         continue
 
                     run.jobs_found += len(fetched)
+                    new = 0
                     for job in fetched:
                         if upsert(session, job):
-                            run.jobs_new += 1
+                            new += 1
+
+                    run.jobs_new += new
+                    boards.record_result(session, board, count=len(fetched))
 
             expire_old(session)
         finally:
@@ -57,8 +65,21 @@ def upsert(session: Session, fetched: FetchedJob) -> bool:
     ).first()
 
     if existing is not None:
+        # A board can retitle a job, add a salary, or flip it to remote. Refreshing
+        # the mutable fields also means an improvement to a parser reaches existing
+        # rows on the next scrape instead of only new ones.
         existing.last_seen = now()
         existing.status = JobStatus.active
+        existing.title = fetched.title
+        existing.company = fetched.company
+        existing.location = fetched.location
+        existing.description = fetched.description
+        existing.job_type = fetched.job_type
+        existing.salary_min = fetched.salary_min
+        existing.salary_max = fetched.salary_max
+        existing.currency = fetched.currency
+        existing.remote = fetched.remote
+        existing.fingerprint = fetched.fingerprint
         session.add(existing)
         session.commit()
         return False
