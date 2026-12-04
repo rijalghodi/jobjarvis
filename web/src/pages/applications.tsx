@@ -43,7 +43,7 @@ export function Applications() {
   return (
     <PageLayout
       title="Applications"
-      description="Permanent. Jobs expire; this does not."
+      description="Every CV and cover letter you have had drafted, newest first."
       actions={
         selected && (
           <Label className="font-normal text-muted-foreground">

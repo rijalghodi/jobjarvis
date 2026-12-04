@@ -1,13 +1,11 @@
-"""scrape -> upsert -> expire. One command, run by the scheduler or by hand."""
+"""scrape -> upsert. One command, run by the scheduler or by hand."""
 
 from __future__ import annotations
-
-from datetime import timedelta
 
 import httpx
 from sqlmodel import Session, select
 
-from app import boards, settings_store
+from app import boards
 from app.db import engine
 from app.models import Job, JobStatus, ScrapeRun, now
 from app.sources import FETCHERS
@@ -48,7 +46,6 @@ def scrape() -> ScrapeRun:
                     run.jobs_new += new
                     boards.record_result(session, board, count=len(fetched))
 
-            expire_old(session)
         finally:
             run.finished_at = now()
             session.add(run)
@@ -104,20 +101,3 @@ def upsert(session: Session, fetched: FetchedJob) -> bool:
     )
     session.commit()
     return True
-
-
-def expire_old(session: Session) -> int:
-    """Mark stale jobs expired. Nothing is ever deleted."""
-    days = int(settings_store.get(session, settings_store.RETENTION_DAYS) or 60)
-    cutoff = now() - timedelta(days=days)
-
-    stale = session.exec(
-        select(Job).where(Job.status == JobStatus.active, Job.last_seen < cutoff)
-    ).all()
-
-    for job in stale:
-        job.status = JobStatus.expired
-        session.add(job)
-
-    session.commit()
-    return len(stale)

@@ -1,6 +1,7 @@
 import { Briefcase, FileText, Settings, UserRound } from "lucide-react";
+import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 import { PersonaSwitcher } from "@/components/persona-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -19,6 +20,8 @@ const NAV = [
 ];
 
 export function AppLayout({ children, nav = true }: { children: ReactNode; nav?: boolean }) {
+  const { pathname } = useLocation();
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Pinned: the persona switcher and the nav are both things you reach for
@@ -57,7 +60,18 @@ export function AppLayout({ children, nav = true }: { children: ReactNode; nav?:
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+      {/* Keyed on the path, so every navigation replays the entrance. A screen
+          that snaps into place reads as a reload; a short rise reads as a move. */}
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        <motion.div
+          key={pathname}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
+          {children}
+        </motion.div>
+      </main>
     </div>
   );
 }

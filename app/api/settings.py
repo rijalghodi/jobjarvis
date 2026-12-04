@@ -1,4 +1,4 @@
-"""Settings: schedule, retention, boards, LLM provider and keys, scrape log."""
+"""Settings: schedule, boards, LLM provider and keys, scrape log."""
 
 from __future__ import annotations
 
@@ -24,7 +24,6 @@ class ProviderOut(BaseModel):
 class SettingsOut(BaseModel):
     scrape_hour: int
     scrape_minute: int
-    retention_days: int
     llm_provider: str
     provider_from_env: bool
     providers: list[ProviderOut]
@@ -34,7 +33,6 @@ class SettingsOut(BaseModel):
 class SettingsIn(BaseModel):
     scrape_hour: int | None = None
     scrape_minute: int | None = None
-    retention_days: int | None = None
     llm_provider: str | None = None
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
@@ -61,7 +59,6 @@ def current(session: Session) -> SettingsOut:
     return SettingsOut(
         scrape_hour=int(values[settings_store.SCRAPE_HOUR]),
         scrape_minute=int(values[settings_store.SCRAPE_MINUTE]),
-        retention_days=int(values[settings_store.RETENTION_DAYS]),
         llm_provider=settings_store.provider(session),
         provider_from_env=bool(config.LLM_PROVIDER_ENV),
         providers=[
@@ -90,7 +87,6 @@ def update(body: SettingsIn, session: Session = Depends(get_session)) -> Setting
     for field, key in (
         ("scrape_hour", settings_store.SCRAPE_HOUR),
         ("scrape_minute", settings_store.SCRAPE_MINUTE),
-        ("retention_days", settings_store.RETENTION_DAYS),
         ("anthropic_model", settings_store.ANTHROPIC_MODEL),
         ("openai_model", settings_store.OPENAI_MODEL),
     ):

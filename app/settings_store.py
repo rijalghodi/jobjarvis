@@ -18,7 +18,6 @@ ANTHROPIC_MODEL = "anthropic_model"
 OPENAI_MODEL = "openai_model"
 SCRAPE_HOUR = "scrape_hour"
 SCRAPE_MINUTE = "scrape_minute"
-RETENTION_DAYS = "retention_days"
 
 PROVIDERS = ("anthropic", "openai")
 
@@ -30,7 +29,6 @@ DEFAULTS = {
     OPENAI_MODEL: "gpt-6.2-astra",
     SCRAPE_HOUR: "6",
     SCRAPE_MINUTE: "0",
-    RETENTION_DAYS: "60",
 }
 
 # Never returned by the API, only ever reported as present or absent.

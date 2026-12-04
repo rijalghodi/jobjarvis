@@ -154,8 +154,10 @@ exists, otherwise `default`, with the UI saying which it used and why. The PDF i
 `cv_pdf_path` is the real record and never changes, so a missing template degrades
 the preview, never the history.
 
-**Retention.** Jobs are marked `expired` after 2 months (configurable) and **never
-deleted**. Applications are permanent. A posting goes stale; your history doesn't.
+**Nothing is ever removed.** A job stays in the table once scraped, and
+applications are permanent. There is no retention window and no expiry sweep: a
+posting that disappears from a board is still what you were looking at yesterday,
+and nobody wants a scheduler quietly hiding rows.
 
 **`fingerprint` exists from day one** even though v1 has nothing to deduplicate.
 When a second source lands, the same company+title+location collapses into one job
@@ -465,8 +467,8 @@ Six, and no more. Each one traces to a decision above.
    template behind it. Paged, and each row names its job: the id is the one thing
    about an application nobody needs to see.
 6. **Settings** — five sections down the left, each addressable by URL so an error
-   elsewhere can link to the control that fixes it: **General** (schedule,
-   retention), **Model provider** (keys, and a model menu listed by the provider
+   elsewhere can link to the control that fixes it: **General** (the daily
+   scrape time), **Model provider** (keys, and a model menu listed by the provider
    itself), **Boards** (add, disable, see last error), **CV templates** (import ZIP,
    remove, edit `default`, preview), **Activity** (scrape history and Scrape now).
 
@@ -565,3 +567,10 @@ Kept here so a future reader (or a future you) knows these were deliberate.
   the hunt you are on is daily. The common action was two clicks behind the rare one.
 - **Lists were capped at 200 rows with no total and no second page.** With 1,517
   jobs collected that is not a list, it is a silent truncation.
+
+**Retention was cut.** The General section asked "Keep jobs for [60] days", and
+nobody could say what it bought. The answer was that a nightly sweep flipped old
+rows to `expired` and hid them from the list — a setting whose only effect was to
+make results vanish on a timer. The sweep, the setting and its API field are gone;
+`JobStatus.expired` is left in the schema so an old database still loads, but
+nothing writes it any more.

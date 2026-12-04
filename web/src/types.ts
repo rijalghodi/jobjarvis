@@ -150,7 +150,6 @@ export type Provider = {
 export type Settings = {
   scrape_hour: number;
   scrape_minute: number;
-  retention_days: number;
   llm_provider: ProviderName;
   provider_from_env: boolean;
   providers: Provider[];

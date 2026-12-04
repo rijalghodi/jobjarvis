@@ -153,7 +153,6 @@ function Field({
 const generalSchema = z.object({
   scrape_hour: z.number().int().min(0).max(23),
   scrape_minute: z.number().int().min(0).max(59),
-  retention_days: z.number().int().min(1, "At least a day, or jobs expire on arrival."),
 });
 type GeneralForm = z.infer<typeof generalSchema>;
 
@@ -163,23 +162,25 @@ function General({ settings, save }: { settings: Settings; save: Save }) {
     defaultValues: {
       scrape_hour: settings.scrape_hour,
       scrape_minute: settings.scrape_minute,
-      retention_days: settings.retention_days,
     },
   });
 
   const submit = form.handleSubmit(async (values) => {
     await save(values);
     form.reset(values);
-    toast.success("Schedule saved.");
+    toast.success("Scrape time saved.");
   });
 
   const { control, formState } = form;
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <Panel title="Schedule and retention" hint={`${settings.boards} active boards`}>
+      <Panel title="Daily scrape" hint={`${settings.boards} active boards`}>
         <div className="space-y-5">
-          <Field label="Daily scrape" hint="24-hour clock, in this machine's timezone.">
+          <Field
+            label="Run at"
+            hint="Every board is polled once a day at this time. 24-hour clock, in this machine's timezone."
+          >
             <Controller
               control={control}
               name="scrape_hour"
@@ -213,26 +214,6 @@ function General({ settings, save }: { settings: Settings; save: Save }) {
             />
           </Field>
 
-          <Field label="Keep jobs for" hint="Then marked expired — never deleted.">
-            <Controller
-              control={control}
-              name="retention_days"
-              render={({ field }) => (
-                <Input
-                  type="number"
-                  min={1}
-                  className="w-24"
-                  placeholder="e.g. 60"
-                  value={field.value}
-                  onChange={(event) => field.onChange(Number(event.target.value))}
-                />
-              )}
-            />
-            <span className="text-sm text-muted-foreground">days</span>
-          </Field>
-          {formState.errors.retention_days && (
-            <p className="text-sm text-destructive">{formState.errors.retention_days.message}</p>
-          )}
         </div>
       </Panel>
 

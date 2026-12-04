@@ -135,10 +135,10 @@
 }
 
 .dark {
-  --card: hsl(60, 3%, 15%);
+  --card: hsl(60, 3%, 13%);
   --ring: hsl(15, 63%, 60%);
-  --input: hsl(52, 5%, 31%);
-  --muted: hsl(60, 4%, 14%);
+  --input: hsl(52, 5%, 25%);
+  --muted: hsl(60, 4%, 16%);
   --accent: hsl(48, 11%, 14%);
   --border: hsl(60, 5%, 23%);
   --chart-1: #b05730;
@@ -152,7 +152,7 @@
   --secondary: hsl(48, 33%, 97%);
   --background: hsl(60, 2%, 9%);
   --foreground: hsl(46, 10%, 74%);
-  --destructive: #ef4444;
+  --destructive: #f66e6e;
   --sidebar-ring: #b5b5b5;
   --sidebar-accent: hsl(60, 3%, 6%);
   --sidebar-border: #ebebeb;

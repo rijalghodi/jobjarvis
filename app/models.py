@@ -107,7 +107,7 @@ class Answer(SQLModel, table=True):
 
 
 class Application(SQLModel, table=True):
-    """Permanent. Jobs expire; what you sent to an employer does not."""
+    """Permanent: what you sent to an employer is kept whatever happens to the job."""
 
     id: int | None = Field(default=None, primary_key=True)
     persona_id: int = Field(foreign_key="persona.id", index=True)

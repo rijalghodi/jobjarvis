@@ -264,7 +264,7 @@ an error message elsewhere can send you to.
 
 | Section | Holds |
 | --- | --- |
-| General | Scrape time, retention |
+| General | Scrape time |
 | Model provider | Active provider, keys, model menu |
 | Boards | Add, disable, last error per board |
 | CV templates | Import ZIP, remove, preview, edit `default` |
@@ -280,7 +280,7 @@ the switcher, versioned CVs, board management, CV template bundles with ZIP impo
 and PDF preview, paged job and application lists, job filters and the job detail
 screen, CV tailoring and cover letters against Anthropic or OpenAI, inline PDF
 preview and download, light/dark/system theming, sectioned settings with a live
-model menu, scheduling, retention.
+model menu, scheduling.
 
 Not built: submitting an application. `POST /api/applications/{id}/submit` returns
 501 together with the reason that source gives for refusing.
