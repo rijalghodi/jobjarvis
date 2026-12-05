@@ -6,10 +6,27 @@ export type Persona = {
   seniority: string[];
   job_types: string[];
   locations: string[];
-  salary_floor: number | null;
   currency: string;
   timezone_name: string | null;
   remote_only: boolean;
+  salary_floor_yearly: number | null;
+  salary_floor_hourly: number | null;
+  include_keywords: string[];
+  exclude_keywords: string[];
+  exclude_companies: string[];
+  work_countries: string[];
+  needs_sponsorship: boolean;
+  notice_period: string;
+  open_to_relocation: boolean;
+  willing_to_travel: boolean;
+  languages: string[];
+  phone: string;
+  linkedin_url: string;
+  current_country: string;
+  current_city: string;
+  current_title: string;
+  current_salary_yearly: number | null;
+  current_salary_hourly: number | null;
   cv_template_name: string;
   auto_apply: boolean;
   auto_min_score: number;
@@ -31,6 +48,8 @@ export type Job = {
   salary_min: number | null;
   salary_max: number | null;
   currency: string | null;
+  /** "year" or "hour" when the board says; null when it does not. */
+  salary_period: string | null;
   remote: boolean;
   status: 'active' | 'expired';
   first_seen: string;
@@ -46,6 +65,8 @@ export type JobDetail = {
   easy_apply: boolean;
   apply_reason: string;
   apply_docs: string | null;
+  /** Why the persona's exclusions rule this job out, when they do. */
+  excluded_reason: string | null;
 };
 
 /** What the data actually holds, so filters can show real counts. */
@@ -97,6 +118,8 @@ export type JobPage = {
   total: number;
   limit: number;
   offset: number;
+  /** How many jobs the persona's exclusions removed before scoring. */
+  excluded: number;
 };
 
 /** An application with enough of its job to be readable without another fetch. */

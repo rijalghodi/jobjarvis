@@ -27,7 +27,7 @@ def parse(entry: dict, company: str) -> FetchedJob:
     categories = entry.get("categories") or {}
     location = categories.get("location")
     workplace = (entry.get("workplaceType") or "").casefold()
-    salary_low, salary_high, currency = salary_range(entry)
+    salary_low, salary_high, currency, period = salary_range(entry)
 
     return FetchedJob(
         source=Source.lever,
@@ -41,27 +41,35 @@ def parse(entry: dict, company: str) -> FetchedJob:
         salary_min=salary_low,
         salary_max=salary_high,
         currency=currency,
+        salary_period=period,
         remote=workplace == "remote" or bool(location and "remote" in location.casefold()),
         posted_at=parse_epoch(entry.get("createdAt")),
         raw=entry,
     )
 
 
-def salary_range(entry: dict) -> tuple[int | None, int | None, str | None]:
+PERIODS = ("year", "month", "week", "day", "hour")
+
+
+def salary_range(entry: dict) -> tuple[int | None, int | None, str | None, str | None]:
     """Lever publishes `salaryRange` when a company fills it in — rarely.
 
-    Only yearly figures are taken: an hourly rate compared against a yearly floor
-    would make every contract role look wildly underpaid.
+    The period comes back with the figures rather than being thrown away. An
+    hourly rate and a yearly salary are both plain integers, so a band with no
+    period is unusable and is dropped: comparing the two makes every contract
+    role look wildly underpaid.
     """
     band = entry.get("salaryRange") or {}
-    if "year" not in (band.get("interval") or "").casefold():
-        return None, None, None
+    interval = (band.get("interval") or "").casefold()
+    period = next((name for name in PERIODS if name in interval), None)
+    if period is None:
+        return None, None, None, None
 
     def amount(key: str) -> int | None:
         value = band.get(key)
         return int(value) if isinstance(value, int | float) and value > 0 else None
 
-    return amount("min"), amount("max"), band.get("currency")
+    return amount("min"), amount("max"), band.get("currency"), period
 
 
 def parse_epoch(value: int | None) -> datetime | None:

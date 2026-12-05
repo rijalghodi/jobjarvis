@@ -6,6 +6,7 @@ import { Controller, useForm, type UseFormReturn } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
+import { MoneyField } from "@/components/money-field";
 import { Notice } from "@/components/notice";
 import { TagInput } from "@/components/tag-input";
 import { Badge } from "@/components/ui/badge";
@@ -89,7 +90,8 @@ export function Onboarding() {
       job_types: [...source.job_types],
       locations: [...source.locations],
       remote_only: source.remote_only,
-      salary_floor: source.salary_floor,
+      salary_floor_yearly: source.salary_floor_yearly,
+      salary_floor_hourly: source.salary_floor_hourly,
       currency: source.currency,
     });
   }, [cloneFrom, personas, form]);
@@ -309,35 +311,34 @@ function buildSteps(form: UseFormReturn<PersonaForm>, first: boolean): Step[] {
     },
     {
       title: "Minimum salary?",
-      lead: "Optional, and worth knowing: company job boards almost never publish pay. Set this and jobs that stay silent are simply not scored on it.",
+      lead: "Optional, and worth knowing: company job boards almost never publish pay. Set these and jobs that stay silent are simply not scored on it.",
       optional: true,
-      fields: ["currency", "salary_floor"],
+      fields: ["currency", "salary_floor_yearly", "salary_floor_hourly"],
       body: (
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <Controller
-              control={control}
-              name="currency"
-              render={({ field }) => <Input className="w-24" placeholder="USD" {...field} />}
-            />
-            <Controller
-              control={control}
-              name="salary_floor"
-              render={({ field }) => (
-                <Input
-                  type="number"
-                  placeholder="e.g. 80000 a year"
-                  value={field.value ?? ""}
-                  onChange={(event) =>
-                    field.onChange(event.target.value ? Number(event.target.value) : null)
-                  }
-                />
-              )}
-            />
-            <span className="text-sm text-muted-foreground">per year</span>
-          </div>
+          <Controller
+            control={control}
+            name="currency"
+            render={({ field }) => <Input className="w-24" placeholder="USD" {...field} />}
+          />
+          <MoneyField
+            control={control}
+            name="salary_floor_yearly"
+            placeholder="e.g. 80000"
+            unit="per year — full-time, contract, internship"
+          />
+          <MoneyField
+            control={control}
+            name="salary_floor_hourly"
+            placeholder="e.g. 40"
+            unit="per hour — part-time, freelance, temporary"
+          />
           <FieldError
-            message={formState.errors.currency?.message ?? formState.errors.salary_floor?.message}
+            message={
+              formState.errors.currency?.message ??
+              formState.errors.salary_floor_yearly?.message ??
+              formState.errors.salary_floor_hourly?.message
+            }
           />
         </div>
       ),

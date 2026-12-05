@@ -22,6 +22,7 @@ class FetchedJob:
     salary_min: int | None = None
     salary_max: int | None = None
     currency: str | None = None
+    salary_period: str | None = None
     remote: bool = False
     posted_at: datetime | None = None
     raw: dict = field(default_factory=dict)

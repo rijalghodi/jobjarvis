@@ -75,6 +75,7 @@ def upsert(session: Session, fetched: FetchedJob) -> bool:
         existing.salary_min = fetched.salary_min
         existing.salary_max = fetched.salary_max
         existing.currency = fetched.currency
+        existing.salary_period = fetched.salary_period
         existing.remote = fetched.remote
         existing.fingerprint = fetched.fingerprint
         session.add(existing)
@@ -95,6 +96,7 @@ def upsert(session: Session, fetched: FetchedJob) -> bool:
             salary_min=fetched.salary_min,
             salary_max=fetched.salary_max,
             currency=fetched.currency,
+            salary_period=fetched.salary_period,
             remote=fetched.remote,
             posted_at=fetched.posted_at,
         )

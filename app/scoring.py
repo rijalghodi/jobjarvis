@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app import countries
 from app.models import Job, Persona
 from app.sources.base import normalise
 
@@ -23,7 +24,13 @@ WEIGHTS = {
     "salary": 20,
     "location": 15,
     "job type": 10,
+    "keywords": 10,
 }
+
+# Which floor a job is measured against when the board states no pay period.
+# Freelance, part-time and temporary work is quoted by the hour; a full-time
+# salary, an internship stipend and a contract day rate are quoted by the year.
+HOURLY_TYPES = ("freelance", "part-time", "part time", "temporary", "temp")
 
 
 @dataclass(slots=True)
@@ -46,6 +53,49 @@ class Score:
         return ", ".join(parts)
 
 
+def blocked(job: Job, persona: Persona) -> str | None:
+    """Why this job can never be a match, or None.
+
+    Separate from the score because these are not preferences to weigh. A job at
+    a company you refuse to work for, or one whose description you have ruled
+    out, is not a 40% match — it is not on the table, and a list that still
+    shows it at any score is wasting your attention.
+    """
+    company = normalise(job.company)
+    for name in persona.exclude_companies:
+        if normalise(name) and normalise(name) in company:
+            return f"company excluded: {name}"
+
+    haystack = f"{normalise(job.title)} {normalise(job.description)}"
+    for phrase in persona.exclude_keywords:
+        if normalise(phrase) and normalise(phrase) in haystack:
+            return f"excluded phrase: {phrase}"
+
+    if not authorised(job, persona):
+        return "outside the countries you can work in"
+
+    return None
+
+
+def authorised(job: Job, persona: Persona) -> bool:
+    """Can you legally take this job?
+
+    Deliberately one-directional: a job is blocked only when its location names
+    a country outright and that country is none of yours. Remote work, an
+    unstated location, and a bare city name all pass, because "Chicago" does not
+    say which country it is in and guessing would hide most of the board.
+    """
+    if not persona.work_countries or job.remote or not job.location:
+        return True
+
+    named = countries.named_in(job.location)
+    if not named:
+        return True
+
+    yours = {countries.resolve(entry) or entry for entry in persona.work_countries}
+    return bool(named & yours)
+
+
 def score(job: Job, persona: Persona) -> Score:
     checks = [
         ("title", title_match(job, persona)),
@@ -53,6 +103,7 @@ def score(job: Job, persona: Persona) -> Score:
         ("salary", salary_match(job, persona)),
         ("location", location_match(job, persona)),
         ("job type", job_type_match(job, persona)),
+        ("keywords", keyword_match(job, persona)),
     ]
 
     hits: list[str] = []
@@ -96,12 +147,25 @@ def seniority_match(job: Job, persona: Persona) -> bool | None:
 
 
 def salary_match(job: Job, persona: Persona) -> bool | None:
-    if persona.salary_floor is None:
-        return None
     if job.salary_min is None and job.salary_max is None:
         # Unstated salary is common on these boards and is not evidence either way.
         return None
-    return (job.salary_max or job.salary_min or 0) >= persona.salary_floor
+
+    floor = (
+        persona.salary_floor_hourly if pays_hourly(job) else persona.salary_floor_yearly
+    )
+    if floor is None:
+        return None
+
+    return (job.salary_max or job.salary_min or 0) >= floor
+
+
+def pays_hourly(job: Job) -> bool:
+    """The board's own word first; its job type only as a fallback."""
+    if job.salary_period:
+        return job.salary_period == "hour"
+    job_type = normalise(job.job_type or "")
+    return any(hourly in job_type for hourly in HOURLY_TYPES)
 
 
 def location_match(job: Job, persona: Persona) -> bool | None:
@@ -122,3 +186,12 @@ def job_type_match(job: Job, persona: Persona) -> bool | None:
         return None
     job_type = normalise(job.job_type)
     return any(normalise(wanted) in job_type for wanted in persona.job_types)
+
+
+def keyword_match(job: Job, persona: Persona) -> bool | None:
+    """Phrases the description must mention. Unlike the exclusions, a miss only
+    costs points: a job can be right for you without using your words for it."""
+    if not persona.include_keywords:
+        return None
+    haystack = f"{normalise(job.title)} {normalise(job.description)}"
+    return any(normalise(phrase) in haystack for phrase in persona.include_keywords)

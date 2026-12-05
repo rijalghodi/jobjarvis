@@ -47,6 +47,9 @@ class JobPage(BaseModel):
     total: int
     limit: int
     offset: int
+    # Hidden by the persona's exclusions, so the UI can account for the gap
+    # instead of leaving you to wonder where a job went.
+    excluded: int
 
 
 class JobDetail(BaseModel):
@@ -56,6 +59,9 @@ class JobDetail(BaseModel):
     easy_apply: bool
     apply_reason: str
     apply_docs: str | None
+    # Set when the persona's exclusions rule this job out. The list hides those,
+    # but a link straight to one should say why it is not among them.
+    excluded_reason: str | None = None
 
 
 @router.get("")
@@ -100,11 +106,16 @@ def index(
 
     persona = session.get(Persona, persona_id) if persona_id else None
 
+    excluded = 0
+
     if persona is None:
         scored = [ScoredJob(job=job, score=0, reason="no persona selected") for job in jobs]
     else:
         scored = []
         for job in jobs:
+            if scoring.blocked(job, persona):
+                excluded += 1
+                continue
             result = scoring.score(job, persona)
             if result.total >= min_score:
                 scored.append(ScoredJob(job=job, score=result.total, reason=result.reason()))
@@ -115,6 +126,7 @@ def index(
         total=len(scored),
         limit=limit,
         offset=offset,
+        excluded=excluded,
     )
 
 
@@ -165,4 +177,5 @@ def show(
         easy_apply=capability.easy_apply,
         apply_reason=capability.reason,
         apply_docs=capability.docs,
+        excluded_reason=scoring.blocked(job, persona) if persona else None,
     )

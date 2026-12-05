@@ -46,10 +46,40 @@ class Persona(SQLModel, table=True):
     seniority: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     job_types: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     locations: list[str] = Field(default_factory=list, sa_column=Column(JSON))
-    salary_floor: int | None = None
     currency: str = "USD"
     timezone_name: str | None = None
     remote_only: bool = False
+
+    # Two floors, because a rate and a salary are not comparable numbers. Which
+    # one applies is decided by the job's pay period, or failing that by its type
+    # — see scoring.HOURLY_TYPES.
+    salary_floor_yearly: int | None = None
+    salary_floor_hourly: int | None = None
+
+    # Description filters. Include is scored; exclude is a veto, because "no
+    # gambling" is a rule about where you will work, not a preference to weigh.
+    include_keywords: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    exclude_keywords: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    exclude_companies: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+
+    # Where you may legally work. A job you cannot accept is not a match at any
+    # score, so this is a veto too.
+    work_countries: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    needs_sponsorship: bool = False
+
+    # Screening answers that every ATS asks for. Typed rather than kept in the
+    # free-text answer bank: a form field wants a value, not a sentence.
+    notice_period: str = ""
+    open_to_relocation: bool = False
+    willing_to_travel: bool = False
+    languages: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    phone: str = ""
+    linkedin_url: str = ""
+    current_country: str = ""
+    current_city: str = ""
+    current_title: str = ""
+    current_salary_yearly: int | None = None
+    current_salary_hourly: int | None = None
 
     # Which template its applications render with by default. Free text: a
     # barista persona and an engineer persona want different layouts.
@@ -86,6 +116,9 @@ class Job(SQLModel, table=True):
     salary_min: int | None = None
     salary_max: int | None = None
     currency: str | None = None
+    # "year", "hour", or None when the board does not say. Without it a rate and
+    # a salary are indistinguishable integers.
+    salary_period: str | None = None
     remote: bool = False
 
     status: JobStatus = Field(default=JobStatus.active, index=True)

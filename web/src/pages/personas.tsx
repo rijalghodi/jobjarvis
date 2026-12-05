@@ -83,7 +83,12 @@ function PersonaCard({
     persona.role_keywords.length ? persona.role_keywords.slice(0, 3).join(", ") : null,
     persona.seniority.length ? persona.seniority.join("/") : null,
     persona.remote_only ? "remote only" : persona.locations.slice(0, 2).join(", ") || null,
-    persona.salary_floor ? `${persona.currency} ${persona.salary_floor.toLocaleString()}+` : null,
+    persona.salary_floor_yearly
+      ? `${persona.currency} ${persona.salary_floor_yearly.toLocaleString()}/yr+`
+      : null,
+    persona.salary_floor_hourly
+      ? `${persona.currency} ${persona.salary_floor_hourly.toLocaleString()}/hr+`
+      : null,
   ].filter(Boolean);
 
   return (

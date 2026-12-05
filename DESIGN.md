@@ -108,6 +108,10 @@ Persona ─┬─ preferences         (role keywords, seniority, salary floor,
          ├─ CvVersion[]         append-only history of the master CV
          ├─ Answer[]            answer bank (question → stored answer)
          ├─ AutoSettings        (enabled, min score, daily cap, allow cover letter)
+         ├─ Filters             (include/exclude phrases, excluded companies)
+         ├─ RightToWork         (countries, needs sponsorship)
+         ├─ Screening           (notice period, relocation, travel, languages,
+         │                       phone, LinkedIn, location, title, current pay)
          └─ Application[]
 
 CvVersion ┬─ persona
@@ -372,8 +376,8 @@ instead of failing silently at 6am forever.
 ### Matching
 
 Deterministic, 0–100. Weighted checks on title keywords, seniority, salary,
-location/timezone and job type, computed in Python over rows SQL has coarsely
-narrowed — SQLite has no array operators to do it in one query. No LLM and no
+location/timezone, job type and description keywords, computed in Python over rows
+SQL has coarsely narrowed — SQLite has no array operators to do it in one query. No LLM and no
 embeddings: scoring runs over every job on every scrape, and the model belongs where
 it earns its cost, on jobs you have chosen.
 
@@ -384,6 +388,25 @@ would put every job near 100 and make auto mode's threshold meaningless.
 
 The score is shown with its reasons: *"82 — title + salary + remote, missed
 seniority, job type not set."* Weights are hand-tunable.
+
+**Vetoes are not scores.** Three persona settings remove a job from the list
+rather than costing it points, because they are rules about where you will work,
+not preferences to weigh: an excluded company, an excluded phrase in the
+description, and a location naming a country you have no right to work in. A job
+you will never take is not a 40% match. The list reports how many it hid, so the
+gap is accounted for rather than mysterious.
+
+The right-to-work veto is deliberately one-directional. Boards publish "Chicago"
+and "Bengaluru" far more often than they publish a country, so `app/countries.py`
+blocks only when the location **names** a country that is none of yours; remote
+jobs, bare city names and empty locations all pass. A country missing from that
+table reads as "no country named" and lets the job through — the safe direction.
+
+**Two salary floors, not one.** An hourly rate and a yearly salary are both plain
+integers and comparing them makes every contract role look underpaid. A job is
+measured against the floor matching its pay period, which Lever publishes in
+`salaryRange.interval` and Greenhouse never does; where it is missing the job type
+decides — freelance, part-time and temporary are hourly, everything else yearly.
 
 ### Tailoring
 
@@ -448,10 +471,19 @@ Six, and no more. Each one traces to a decision above.
    second would be editing the same rows.
 2. **Persona** and **Switch persona** — two screens, because they answer different
    questions. `/my-persona` is the active persona's own settings, a tabbed form
-   (Preferences, CV, Answers, Auto mode) that saves as you type; it is in the nav
+   (Preferences, CV, Screening, Answers, Auto mode), each tab saving on its own; it is in the nav
    because it is the one you open daily. `/personas` is the list you go to in order
-   to change *which* persona is active, or to add, clone or delete one; it hangs
-   off the switcher in the header and nothing else.
+   to add, clone or delete one; opening a card edits that persona, while **Use
+   this** switches to it. Switching itself happens in the header dropdown without
+   leaving the page, because losing the job you were reading to change persona is
+   a poor trade.
+
+   **Screening** holds what an application form asks for as *values* — notice
+   period, relocation, travel, languages, phone, LinkedIn, where you live, your
+   current title and pay — next to the **Answers** tab, which holds what it asks
+   for as *sentences*. The split is the point: a form wants something to put in a
+   box, and "when can you start" has five real answers, not a paragraph. Right to
+   work lives here too, and is the only screening field that filters the list.
 3. **Jobs** — scored list, best first, 25 to a page. Filters (search, minimum
    match, job type, salary, source, remote) live behind a **Filter** button rather
    than crowding the list, and each control carries the count it would leave. The
@@ -574,3 +606,22 @@ rows to `expired` and hid them from the list — a setting whose only effect was
 make results vanish on a timer. The sweep, the setting and its API field are gone;
 `JobStatus.expired` is left in the schema so an old database still loads, but
 nothing writes it any more.
+
+**Exclusions had to be vetoes, not weights.** The first instinct was a sixth
+weighted criterion for "never show". It is wrong: a 10-point penalty still leaves
+a gambling job at 70, and the whole point of writing the word down was never to
+see it again. Weighing a rule turns it into a suggestion.
+
+**A single salary floor was comparing rates to salaries.** `Job.salary_min` is an
+integer with no unit attached, and Lever's parser used to throw away any band that
+was not yearly precisely because of it. Keeping `salaryRange.interval` and holding
+two floors makes the comparison honest, and makes hourly pay visible for the first
+time.
+
+**The right-to-work filter cannot be built from the data.** The first version
+tested whether a location *contained* one of your countries, and blocked "Chicago"
+on the spot — a positive test that hides everything the board leaves implicit, and
+that would have silently removed most of the list. Inverting it to "block only what
+names a country that is not yours" needed a country table, which `app/countries.py`
+holds as plain, editable data rather than a dependency. It still cannot tell which
+country "Dublin" is in, and does not pretend to.

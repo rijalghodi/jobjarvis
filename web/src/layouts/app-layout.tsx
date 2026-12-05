@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { to: "/jobs", label: "Jobs", icon: Briefcase },
   { to: "/applications", label: "Applications", icon: FileText },
-  { to: "/my-persona", label: "Persona", icon: UserRound },
+  { to: "/personas", label: "Persona", icon: UserRound },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 

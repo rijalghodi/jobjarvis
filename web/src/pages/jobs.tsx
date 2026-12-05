@@ -176,6 +176,12 @@ export function Jobs() {
               <JobRow key={job.id} job={job} score={score} reason={reason} />
             ))}
           </ul>
+          {page.excluded > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {page.excluded} job{page.excluded === 1 ? "" : "s"} hidden by this persona’s
+              exclusions.
+            </p>
+          )}
           <PagePagination
             total={page.total}
             limit={page.limit}

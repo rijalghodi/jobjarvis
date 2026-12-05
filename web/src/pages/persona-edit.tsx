@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { ChoiceOne } from "@/components/choice-group";
+import { MoneyField } from "@/components/money-field";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,7 +28,7 @@ import { usePersonas } from "@/hooks/use-persona";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import { cvFormSchema, EMPTY_CV, type CvForm } from "@/lib/cv-schema";
-import { personaSchema } from "@/lib/persona-schema";
+import { NOTICE_PERIODS, personaSchema, screeningSchema, type ScreeningForm } from "@/lib/persona-schema";
 import type { Answer, CvOut, CvTemplate, CvVersionSummary, Persona } from "@/types";
 
 const preferencesSchema = personaSchema.extend({ cv_template_name: z.string() });
@@ -78,7 +79,8 @@ export function PersonaEdit({
           <TabsList variant="line">
             <TabsTrigger value="preferences">Preferences</TabsTrigger>
             <TabsTrigger value="cv">CV</TabsTrigger>
-            <TabsTrigger value="answers">Answers</TabsTrigger>
+            <TabsTrigger value="screening">Screening</TabsTrigger>
+          <TabsTrigger value="answers">Answers</TabsTrigger>
             <TabsTrigger value="auto">Auto mode</TabsTrigger>
           </TabsList>
 
@@ -87,6 +89,9 @@ export function PersonaEdit({
           </TabsContent>
           <TabsContent value="cv" className="mt-6">
             <CvTab personaId={personaId} />
+          </TabsContent>
+          <TabsContent value="screening" className="mt-6">
+            <Screening persona={persona} onSaved={setPersona} />
           </TabsContent>
           <TabsContent value="answers" className="mt-6">
             <Answers personaId={personaId} />
@@ -117,6 +122,16 @@ function Section({
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
+  );
+}
+
+/** Label above its control. Used where several short fields sit side by side. */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      {children}
+    </div>
   );
 }
 
@@ -167,7 +182,11 @@ function Preferences({
       job_types: persona.job_types,
       locations: persona.locations,
       remote_only: persona.remote_only,
-      salary_floor: persona.salary_floor,
+      salary_floor_yearly: persona.salary_floor_yearly,
+      salary_floor_hourly: persona.salary_floor_hourly,
+      include_keywords: persona.include_keywords,
+      exclude_keywords: persona.exclude_keywords,
+      exclude_companies: persona.exclude_companies,
       currency: persona.currency,
       cv_template_name: persona.cv_template_name,
     },
@@ -271,29 +290,83 @@ function Preferences({
         />
       </Section>
 
-      <Section title="Salary floor" hint="Jobs that do not state pay are not scored on it.">
-        <div className="flex gap-2">
+      <Section
+        title="Salary floor"
+        hint="Two floors, because a rate and a salary are not the same number. Which one a job is measured against follows the pay period it publishes, or failing that its job type. Jobs that state no pay are not scored on it."
+      >
+        <div className="space-y-2">
           <Controller
             control={control}
             name="currency"
             render={({ field }) => <Input className="w-24" placeholder="USD" {...field} />}
           />
-          <Controller
+          <MoneyField
             control={control}
-            name="salary_floor"
-            render={({ field }) => (
-              <Input
-                type="number"
-                placeholder="e.g. 80000 a year"
-                value={field.value ?? ""}
-                onChange={(event) =>
-                  field.onChange(event.target.value ? Number(event.target.value) : null)
-                }
-              />
-            )}
+            name="salary_floor_yearly"
+            placeholder="e.g. 80000"
+            unit="per year — full-time, contract, internship"
+          />
+          <MoneyField
+            control={control}
+            name="salary_floor_hourly"
+            placeholder="e.g. 40"
+            unit="per hour — part-time, freelance, temporary"
           />
         </div>
         <FieldError message={formState.errors.currency?.message} />
+      </Section>
+
+      <Section
+        title="Description must mention"
+        hint="Phrases worth points when the title or description contains any of them. A miss only costs points — a job can be right for you without using your words for it."
+      >
+        <Controller
+          control={control}
+          name="include_keywords"
+          render={({ field }) => (
+            <TagInput
+              value={field.value}
+              onChange={field.onChange}
+              placeholder="e.g. kubernetes, distributed systems"
+            />
+          )}
+        />
+      </Section>
+
+      <Section
+        title="Never show"
+        hint="Vetoes, not preferences: a match here hides the job at any score. Prefer phrases to single words — “sales” appears in half of all descriptions."
+      >
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>Phrases in the description</Label>
+            <Controller
+              control={control}
+              name="exclude_keywords"
+              render={({ field }) => (
+                <TagInput
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="e.g. gambling, in charge of sales"
+                />
+              )}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Companies</Label>
+            <Controller
+              control={control}
+              name="exclude_companies"
+              render={({ field }) => (
+                <TagInput
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="e.g. a company you have left"
+                />
+              )}
+            />
+          </div>
+        </div>
       </Section>
 
       <Section title="CV template" hint="Which layout this persona's applications render with.">
@@ -657,6 +730,208 @@ function Answers({ personaId }: { personaId: number }) {
 }
 
 /* ------------------------------------------------------------- auto mode -- */
+
+/* --------------------------------------------------------------- screening -- */
+
+/** The answers every application form asks for.
+ *
+ * Typed fields rather than entries in the answer bank next door: a form wants a
+ * value it can put in a box, and "when can you start" has five real answers, not
+ * a paragraph. Two of them also filter the job list — see the hints.
+ */
+function Screening({ persona, onSaved }: { persona: Persona; onSaved: (next: Persona) => void }) {
+  const form = useForm<ScreeningForm>({
+    resolver: zodResolver(screeningSchema),
+    defaultValues: {
+      work_countries: persona.work_countries,
+      needs_sponsorship: persona.needs_sponsorship,
+      notice_period: persona.notice_period,
+      open_to_relocation: persona.open_to_relocation,
+      willing_to_travel: persona.willing_to_travel,
+      languages: persona.languages,
+      phone: persona.phone,
+      linkedin_url: persona.linkedin_url,
+      current_country: persona.current_country,
+      current_city: persona.current_city,
+      current_title: persona.current_title,
+      current_salary_yearly: persona.current_salary_yearly,
+      current_salary_hourly: persona.current_salary_hourly,
+    },
+  });
+
+  const submit = form.handleSubmit(async (values) => {
+    const saved = await api.put<Persona>(`/personas/${persona.id}`, { ...persona, ...values });
+    onSaved(saved);
+    form.reset(values);
+    toast.success("Screening answers saved.");
+  });
+
+  const { control, formState } = form;
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <Section
+        title="Right to work"
+        hint="The only screening answer that filters the list: an on-site job whose location names a country you are not authorised in is hidden. Remote jobs and jobs with a vague location always pass."
+      >
+        <div className="space-y-3">
+          <Controller
+            control={control}
+            name="work_countries"
+            render={({ field }) => (
+              <TagInput
+                value={field.value}
+                onChange={field.onChange}
+                placeholder="e.g. Indonesia, Singapore"
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="needs_sponsorship"
+            render={({ field }) => (
+              <Label className="flex items-center gap-2">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(next) => field.onChange(next === true)}
+                />
+                I will need visa sponsorship
+              </Label>
+            )}
+          />
+        </div>
+      </Section>
+
+      <Section title="Availability" hint="How soon you could start, and how far you would move.">
+        <div className="space-y-3">
+          <Controller
+            control={control}
+            name="notice_period"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger className="w-60">
+                  <SelectValue placeholder="Pick a notice period" />
+                </SelectTrigger>
+                <SelectContent>
+                  {NOTICE_PERIODS.map((period) => (
+                    <SelectItem key={period.value} value={period.value}>
+                      {period.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <Controller
+            control={control}
+            name="open_to_relocation"
+            render={({ field }) => (
+              <Label className="flex items-center gap-2">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(next) => field.onChange(next === true)}
+                />
+                Open to relocation
+              </Label>
+            )}
+          />
+          <Controller
+            control={control}
+            name="willing_to_travel"
+            render={({ field }) => (
+              <Label className="flex items-center gap-2">
+                <Checkbox
+                  checked={field.value}
+                  onCheckedChange={(next) => field.onChange(next === true)}
+                />
+                Comfortable travelling
+              </Label>
+            )}
+          />
+        </div>
+      </Section>
+
+      <Section title="Contact" hint="Copied straight into application forms.">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Phone">
+            <Controller
+              control={control}
+              name="phone"
+              render={({ field }) => <Input placeholder="e.g. +62 812 3456 7890" {...field} />}
+            />
+          </Field>
+          <Field label="LinkedIn">
+            <Controller
+              control={control}
+              name="linkedin_url"
+              render={({ field }) => (
+                <Input placeholder="e.g. linkedin.com/in/yourname" {...field} />
+              )}
+            />
+          </Field>
+          <Field label="Country you live in">
+            <Controller
+              control={control}
+              name="current_country"
+              render={({ field }) => <Input placeholder="e.g. Indonesia" {...field} />}
+            />
+          </Field>
+          <Field label="City">
+            <Controller
+              control={control}
+              name="current_city"
+              render={({ field }) => <Input placeholder="e.g. Jakarta" {...field} />}
+            />
+          </Field>
+          <Field label="Current or most recent job title">
+            <Controller
+              control={control}
+              name="current_title"
+              render={({ field }) => <Input placeholder="e.g. Backend Engineer" {...field} />}
+            />
+          </Field>
+        </div>
+      </Section>
+
+      <Section
+        title="Current pay"
+        hint={`What you earn now, in ${persona.currency}. Asked by many forms; what you are looking for is the salary floor on the Preferences tab.`}
+      >
+        <div className="space-y-2">
+          <MoneyField
+            control={control}
+            name="current_salary_yearly"
+            placeholder="e.g. 70000"
+            unit="per year"
+          />
+          <MoneyField
+            control={control}
+            name="current_salary_hourly"
+            placeholder="e.g. 35"
+            unit="per hour"
+          />
+        </div>
+      </Section>
+
+      <Section title="Languages" hint="The ones you speak fluently.">
+        <Controller
+          control={control}
+          name="languages"
+          render={({ field }) => (
+            <TagInput
+              value={field.value}
+              onChange={field.onChange}
+              placeholder="e.g. Indonesian, English"
+            />
+          )}
+        />
+      </Section>
+
+      <SaveBar dirty={formState.isDirty} saving={formState.isSubmitting} />
+    </form>
+  );
+}
+
 
 function AutoMode({ persona, onSaved }: { persona: Persona; onSaved: (next: Persona) => void }) {
   const form = useForm<AutoForm>({
