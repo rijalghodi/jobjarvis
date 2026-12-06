@@ -6,7 +6,6 @@ import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { ChoiceOne } from "@/components/choice-group";
 import { EmptyState } from "@/components/empty-state";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";

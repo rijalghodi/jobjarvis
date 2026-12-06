@@ -15,7 +15,7 @@
 ## UI
 
 - Use `shadcn/ui` components (Radix UI variant) first.
-- If a shadcn component is missing, install it: `pnpm dlx shadcn@latest add <component>`. Do not hand-write it.
+- If a shadcn component is missing, install it: `pnpm dlx shadcn@latest add <component> --radix`. Do not hand-write it.
 - If a shadcn component exists, use it without overriding unless a deliberate adjustment is needed.
 - Use `lucide-react` for icons.
 - Use `cn()` from `@/libs/utils` to concat component classes with condition.

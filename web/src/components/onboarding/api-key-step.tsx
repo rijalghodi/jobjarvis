@@ -2,10 +2,10 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { api } from "@/api/client";
-import { ChoiceOne } from "@/components/choice-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Settings } from "@/types";
+import { RadioGroupInput } from "../ui/radio-group-input";
 
 export function ApiKeyStep() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -51,13 +51,14 @@ export function ApiKeyStep() {
         </p>
       </div>
 
-      <ChoiceOne
+      <RadioGroupInput
         value={choice}
         onChange={(next) => setChoice(next as typeof choice)}
         options={[
           { value: "anthropic", label: "Anthropic", hint: "Claude models" },
           { value: "openai", label: "OpenAI", hint: "GPT models" },
         ]}
+        variant="card"
       />
 
       <div className="space-y-2">

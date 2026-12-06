@@ -14,16 +14,16 @@ export const JOB_TYPES = [
 export const JOB_TYPE_SUGGESTIONS = JOB_TYPES.map((item) => item.value);
 
 export const ROLE_SUGGESTIONS = [
-  "engineer",
-  "developer",
-  "designer",
-  "product manager",
-  "data analyst",
-  "barista",
-  "marketing",
-  "support",
-  "operations",
-  "writer",
+  "Software Engineer",
+  "Backend Engineer",
+  "Frontend Developer",
+  "Product Manager",
+  "Data Analyst",
+  "Data Scientist",
+  "Machine Learning Enineer",
+  "Devops Engineer",
+  "Cyber Security",
+  "Site Realiability Engineer",
 ];
 
 /** Places to work from, for the on-site switch. "Remote" is deliberately not
