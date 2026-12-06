@@ -9,7 +9,7 @@ from sqlmodel import Session
 from app import render, templates_store
 from app import resume as resume_store
 from app.db import get_session
-from app.models import Persona
+from app.models import Persona, persona_label
 from app.templates_store import TemplateError
 
 router = APIRouter(prefix="/templates", tags=["templates"])
@@ -140,7 +140,11 @@ def preview(
         stored = resume_store.current(session, persona_id)
         if stored is not None:
             document = resume_store.document(session, persona_id)
-        persona_context = {"name": persona.name, "slug": persona.slug, "headline": ""}
+        persona_context = {
+            "name": persona_label(persona),
+            "slug": persona.slug,
+            "headline": "",
+        }
 
     context = render.context_for(
         document.model_dump(mode="json"),

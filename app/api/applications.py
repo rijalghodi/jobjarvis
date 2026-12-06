@@ -13,7 +13,7 @@ from app import apply, config, render, tailor, templates_store
 from app import resume as resume_store
 from app.db import get_session
 from app.llm import LlmError, provider_for
-from app.models import Application, ApplicationStatus, Job, Persona, now
+from app.models import Application, ApplicationStatus, Job, Persona, now, persona_label
 from app.resume import ResumeDocument
 from app.templates_store import TemplateError
 
@@ -103,7 +103,7 @@ def index(
                 job_title=job.title if job else "Job no longer on file",
                 company=job.company if job else "",
                 job_url=job.url if job else "",
-                persona_name=persona.name if persona else "",
+                persona_name=persona_label(persona) if persona else "",
             )
         )
 
@@ -128,7 +128,7 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
     if version is None:
         raise HTTPException(
             400,
-            f"{persona.name} has no resume yet. Fill one in on the persona screen first.",
+            f"{persona_label(persona)} has no resume yet. Fill one in on the persona screen first.",
         )
 
     master = ResumeDocument.model_validate(version.content)
@@ -155,7 +155,11 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
             "location": job.location or "",
             "url": job.url,
         },
-        persona={"name": persona.name, "slug": persona.slug, "headline": master.basics.headline},
+        persona={
+            "name": persona_label(persona),
+            "slug": persona.slug,
+            "headline": master.basics.headline,
+        },
     )
 
     try:

@@ -168,7 +168,7 @@ def cover_letter(
         f"# The job\n\nTitle: {job.title}\nCompany: {job.company}\n"
         f"Location: {job.location or 'not stated'}\n\n"
         f"Description:\n{(job.description or '')[:MAX_DESCRIPTION]}\n\n"
-        f"# The candidate\n\nName: {resume.basics.name or persona.name}\n\n"
+        f"# The candidate\n\nName: {resume.basics.name}\n\n"
         f"Resume:\n{resume.model_dump_json(indent=2)}\n"
     )
 

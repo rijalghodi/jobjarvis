@@ -33,6 +33,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ScoreDial, salaryLabel } from "@/pages/jobs";
 import type { JobDetail as JobDetailShape, Prepared } from "@/types";
+import { personaLabel } from "@/lib/persona-label";
 
 export function JobDetail() {
   const { jobId } = useParams();
@@ -161,7 +162,7 @@ export function JobDetail() {
               <SelectContent>
                 {personas.map((persona) => (
                   <SelectItem key={persona.id} value={String(persona.id)}>
-                    {persona.name}
+                    {personaLabel(persona)}
                   </SelectItem>
                 ))}
               </SelectContent>

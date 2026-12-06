@@ -45,9 +45,10 @@ export const NOTICE_PERIODS = [
 
 /** One shape for the persona form, shared by onboarding and the edit screen.
  *
- * Only two fields are genuinely required: without a name there is nothing to
- * call the hunt, and without a keyword there is nothing to score against. The
- * rest are "not applicable" rather than "missing", and are scored as such.
+ * Only one field is genuinely required: without a keyword there is nothing to
+ * score against, and nothing to call the hunt either — the keywords are the
+ * persona's identity. The rest are "not applicable" rather than "missing", and
+ * are scored as such.
  */
 export const personaSchema = z.object({
   role_keywords: z.array(z.string()).min(1, "At least one keyword, or nothing can be scored."),

@@ -8,7 +8,7 @@ from sqlmodel import Session, func, select
 
 from app import apply, scoring
 from app.db import get_session
-from app.models import Job, JobStatus, Persona, Source
+from app.models import Job, JobStatus, Persona, Source, persona_label
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -124,7 +124,7 @@ def index(
                         score=result.total,
                         reason=result.reason(),
                         persona_id=persona.id,
-                        persona_name=persona.name,
+                        persona_name=persona_label(persona),
                     )
                 )
         scored.sort(key=lambda entry: entry.score, reverse=True)

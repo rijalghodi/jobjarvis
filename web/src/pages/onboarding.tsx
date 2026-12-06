@@ -10,7 +10,6 @@ import { useCreatePersona, usePersonas } from "@/api/personas";
 import { useUpdatePersonaResume } from "@/api/resumes";
 import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
 import { ResumePdfUpload } from "@/components/resume-pdf-upload";
-import { MoneyField } from "@/components/money-field";
 import { Notice } from "@/components/notice";
 import { TagInput } from "@/components/tag-input";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +80,6 @@ export function Onboarding() {
     setResumeHints(result.persona);
 
     const { persona: hints } = result;
-    if (hints.name) form.setValue("name", hints.name, { shouldValidate: true });
     if (hints.role_keywords.length > 0) {
       form.setValue("role_keywords", hints.role_keywords, {
         shouldValidate: true,
@@ -96,22 +94,19 @@ export function Onboarding() {
     toast.success("Resume extracted — fields pre-filled. You can edit any step.");
   }
 
-  // Cloning copies the preferences and marks the name, because a clone that
-  // keeps the name is indistinguishable from the original in the list.
+  // A clone starts as a copy of the preferences and nothing else. It is told
+  // apart by its keywords, so the person editing them is the one who makes it
+  // distinct — there is no name to mark.
   useEffect(() => {
     if (!cloneFrom) return;
     const source = personas.find((persona) => persona.id === Number(cloneFrom));
     if (!source) return;
     form.reset({
-      name: `${source.name} (copy)`,
       role_keywords: [...source.role_keywords],
       seniority: [...source.seniority],
       job_types: [...source.job_types],
       locations: [...source.locations],
       remote_only: source.remote_only,
-      salary_floor_yearly: source.salary_floor_yearly,
-      salary_floor_hourly: source.salary_floor_hourly,
-      currency: source.currency,
       include_keywords: [...source.include_keywords],
       exclude_keywords: [...source.exclude_keywords],
       exclude_companies: [...source.exclude_companies],
@@ -137,8 +132,6 @@ export function Onboarding() {
     try {
       const persona = await createPersona.mutateAsync({
         ...values,
-        name: values.name.trim(),
-        currency: values.currency.trim() || "USD",
         ...(resumeHints
           ? {
               phone: resumeHints.phone,
@@ -249,32 +242,14 @@ function buildSteps(
     {
       title: first ? "Welcome to JobJarvis" : "New persona",
       lead: first
-        ? "This app collects jobs from company job boards, scores them against what you want, and tailors a resume for the ones you pick. First, who are you applying as?"
+        ? "This app collects jobs from company job boards, scores them against what you want, and tailors a resume for the ones you pick. Start from a resume if you have one — every step after this is pre-filled from it."
         : "A persona is one job hunt: its own preferences, resume and answer bank.",
-      fields: ["name"],
       body: (
-        <div className="space-y-4">
-          <ResumePdfUpload
-            onExtracted={resume.onResumeExtracted}
-            label="Start from an existing resume (PDF) — optional"
-            hint="Upload your resume to auto-fill persona fields and store it as this persona's master resume. You can edit everything."
-          />
-
-          <div className="space-y-3">
-            <Controller
-              control={control}
-              name="name"
-              render={({ field }) => (
-                <Input autoFocus placeholder="e.g. Backend Engineer, or Barista" {...field} />
-              )}
-            />
-            <FieldError message={formState.errors.name?.message} />
-            <p className="text-sm text-muted-foreground">
-              Name it after the hunt, not after yourself — you might run <em>Software Engineer</em>{" "}
-              and <em>Barista</em> side by side, each with its own resume.
-            </p>
-          </div>
-        </div>
+        <ResumePdfUpload
+          onExtracted={resume.onResumeExtracted}
+          label="Start from an existing resume (PDF) — optional"
+          hint="Upload your resume to auto-fill persona fields and store it as this persona's master resume. You can edit everything."
+        />
       ),
     },
     {
@@ -362,40 +337,6 @@ function buildSteps(
                 Only show remote jobs
               </Label>
             )}
-          />
-        </div>
-      ),
-    },
-    {
-      title: "Minimum salary?",
-      lead: "Optional, and worth knowing: company job boards almost never publish pay. Set these and jobs that stay silent are simply not scored on it.",
-      optional: true,
-      fields: ["currency", "salary_floor_yearly", "salary_floor_hourly"],
-      body: (
-        <div className="space-y-3">
-          <Controller
-            control={control}
-            name="currency"
-            render={({ field }) => <Input className="w-24" placeholder="USD" {...field} />}
-          />
-          <MoneyField
-            control={control}
-            name="salary_floor_yearly"
-            placeholder="e.g. 80000"
-            unit="per year — full-time, contract, internship"
-          />
-          <MoneyField
-            control={control}
-            name="salary_floor_hourly"
-            placeholder="e.g. 40"
-            unit="per hour — part-time, freelance, temporary"
-          />
-          <FieldError
-            message={
-              formState.errors.currency?.message ??
-              formState.errors.salary_floor_yearly?.message ??
-              formState.errors.salary_floor_hourly?.message
-            }
           />
         </div>
       ),

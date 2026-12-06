@@ -34,10 +34,19 @@ class ApplicationStatus(StrEnum):
     offer = "offer"
 
 
+def persona_label(persona: "Persona") -> str:
+    """What to call a persona on screen and in error messages.
+
+    A persona has no name of its own: the roles it hunts for are its identity, so
+    the label is derived on every read and can never drift from them. Not unique,
+    and not meant to be — `slug` is the identifier that has to be.
+    """
+    return ", ".join(persona.role_keywords) or "Untitled persona"
+
+
 class Persona(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     slug: str = Field(unique=True, index=True)
-    name: str
     created_at: datetime = Field(default_factory=now)
 
     # Preferences. Lists are stored as JSON: we filter on them in Python after a

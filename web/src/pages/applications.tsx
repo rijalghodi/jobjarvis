@@ -19,6 +19,7 @@ import { usePersonas } from "@/api/personas";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import type { ApplicationPage } from "@/types";
+import { personaLabel } from "@/lib/persona-label";
 
 const PER_PAGE = 25;
 
@@ -62,7 +63,7 @@ export function Applications() {
               <SelectItem value="all">All personas</SelectItem>
               {personas.map((persona) => (
                 <SelectItem key={persona.id} value={String(persona.id)}>
-                  {persona.name}
+                  {personaLabel(persona)}
                 </SelectItem>
               ))}
             </SelectContent>

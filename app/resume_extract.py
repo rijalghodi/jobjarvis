@@ -46,8 +46,6 @@ Rules you must follow:
   (e.g. "stripe-senior-engineer", "mit-bsc-cs").
 - Keep experience bullets concise and faithful to the original resume.
 - For `persona`:
-  - `name`: a concise persona/hunt name based on the candidate's target role
-    (e.g. "Senior Backend Engineer", "Product Designer"), NOT the person's own name.
   - `role_keywords`: 2-5 lowercase job title phrases that match their target roles.
   - `seniority`: matching levels from ["Intern", "Junior", "Mid", "Senior", "Staff",
     "Lead", "Principal", "Manager"] when clearly indicated by their experience.
@@ -60,7 +58,6 @@ Rules you must follow:
 class ExtractedPersonaHints(BaseModel):
     """Persona preferences and screening fields inferred from the resume."""
 
-    name: str = ""
     role_keywords: list[str] = Field(default_factory=list)
     seniority: list[str] = Field(default_factory=list)
     locations: list[str] = Field(default_factory=list)
@@ -469,7 +466,6 @@ def _heuristic_extract(text: str) -> ExtractedResume:
     )
 
     hints = ExtractedPersonaHints(
-        name=current_title or "",
         role_keywords=role_keywords[:4],
         seniority=seniority,
         locations=[],

@@ -26,6 +26,7 @@ import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { Facets, Job, JobPage } from "@/types";
+import { personaLabel } from "@/lib/persona-label";
 
 const PER_PAGE = 25;
 
@@ -127,7 +128,7 @@ export function Jobs() {
       title="Jobs"
       description={
         activePersona
-          ? `Scored against ${activePersona.name}. Best first.`
+          ? `Scored against ${personaLabel(activePersona)}. Best first.`
           : "Best match across all personas."
       }
       actions={
@@ -148,7 +149,7 @@ export function Jobs() {
               <SelectItem value="all">All personas</SelectItem>
               {personas.map((persona) => (
                 <SelectItem key={persona.id} value={String(persona.id)}>
-                  {persona.name}
+                  {personaLabel(persona)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -168,7 +169,7 @@ export function Jobs() {
       {activePersona && activePersona.role_keywords.length === 0 && (
         <Notice
           tone="warning"
-          title={`${activePersona.name} has no preferences yet, so nothing can be scored.`}
+          title={`${personaLabel(activePersona)} has no preferences yet, so nothing can be scored.`}
         >
           Every job below shows 0 because there is nothing to match against.{" "}
           <Link className="underline" to={`/personas/${activePersona.id}`}>
@@ -230,7 +231,7 @@ export function Jobs() {
           {page.excluded > 0 && (
             <p className="text-xs text-muted-foreground">
               {page.excluded} job{page.excluded === 1 ? "" : "s"} hidden by{" "}
-              {activePersona ? `${activePersona.name}’s` : "persona"} exclusions.
+              {activePersona ? `${personaLabel(activePersona)}’s` : "persona"} exclusions.
             </p>
           )}
           <PagePagination

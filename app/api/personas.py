@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 from app import config, resume_extract
 from app import resume as resume_store
 from app.db import get_session
-from app.models import Answer, Application, Persona, ResumeVersion
+from app.models import Answer, Application, Persona, ResumeVersion, persona_label
 from app.resume import ResumeDocument
 from app.resume_extract import ExtractedResume
 
@@ -19,7 +19,6 @@ router = APIRouter(prefix="/personas", tags=["personas"])
 
 
 class PersonaIn(BaseModel):
-    name: str
     role_keywords: list[str] = []
     seniority: list[str] = []
     job_types: list[str] = []
@@ -78,8 +77,22 @@ class VersionOut(BaseModel):
     created_at: str
 
 
-def slugify(name: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-") or "persona"
+def slugify(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-") or "persona"
+
+
+def unique_slug(session: Session, base: str) -> str:
+    """A free slug starting from `base`.
+
+    Two personas may hunt the same role, so the keywords they derive from are not
+    unique. The slug has to be: it names a directory under data/personas.
+    """
+    slug = base
+    suffix = 2
+    while session.exec(select(Persona).where(Persona.slug == slug)).first() is not None:
+        slug = f"{base}-{suffix}"
+        suffix += 1
+    return slug
 
 
 def load(session: Session, persona_id: int) -> Persona:
@@ -96,7 +109,8 @@ def index(session: Session = Depends(get_session)) -> list[Persona]:
 
 @router.post("", status_code=201)
 def store(body: PersonaIn, session: Session = Depends(get_session)) -> Persona:
-    persona = Persona(slug=slugify(body.name), **body.model_dump())
+    base = slugify(" ".join(body.role_keywords))
+    persona = Persona(slug=unique_slug(session, base), **body.model_dump())
     session.add(persona)
     session.commit()
     session.refresh(persona)
@@ -150,7 +164,7 @@ def destroy(persona_id: int, session: Session = Depends(get_session)) -> None:
     if applications:
         raise HTTPException(
             409,
-            f"{persona.name} has {len(applications)} application(s). "
+            f"{persona_label(persona)} has {len(applications)} application(s). "
             "Applications are permanent, so the persona behind them cannot be removed.",
         )
 

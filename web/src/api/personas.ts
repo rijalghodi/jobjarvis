@@ -3,8 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isValidId } from "@/api/client";
 import type { Persona } from "@/types";
 
-export type PersonaCreateInput = Pick<Persona, "name"> &
-  Partial<Omit<Persona, "id" | "slug" | "name">>;
+export type PersonaCreateInput = Partial<Omit<Persona, "id" | "slug">>;
 export type PersonaUpdateInput = Omit<Persona, "id" | "slug">;
 
 // Keys

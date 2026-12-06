@@ -9,10 +9,10 @@ import { PersonaAutoForm } from "@/components/persona/persona-auto-form";
 import { PersonaPreferencesForm } from "@/components/persona/persona-preferences-form";
 import { PersonaResumeForm } from "@/components/persona/persona-resume-form";
 import { PersonaScreeningForm } from "@/components/persona/persona-screening-form";
-import { ResumePdfUpload } from "@/components/resume-pdf-upload";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageLayout } from "@/layouts/page-layout";
+import { personaLabel } from "@/lib/persona-label";
 import type { ExtractedResume, ImportedResume } from "@/types";
 
 export function PersonaEdit({ backTo }: { backTo?: string } = {}) {
@@ -39,13 +39,7 @@ export function PersonaEdit({ backTo }: { backTo?: string } = {}) {
         </Link>
       )}
 
-      <PageLayout
-        title={persona.name}
-        description="Each tab saves on its own."
-        actions={
-          <ResumePdfUpload compact label="Import resume (PDF)" onExtracted={handleImported} />
-        }
-      >
+      <PageLayout title={personaLabel(persona)} description="Each tab saves on its own.">
         <Tabs defaultValue="preferences">
           <TabsList variant="line">
             <TabsTrigger value="preferences">Preferences</TabsTrigger>

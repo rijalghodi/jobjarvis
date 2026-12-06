@@ -21,6 +21,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageLayout } from "@/layouts/page-layout";
 import { initials } from "@/lib/initials";
+import { personaLabel } from "@/lib/persona-label";
 import type { Persona } from "@/types";
 
 export function Personas() {
@@ -61,6 +62,7 @@ export function Personas() {
 }
 
 function PersonaCard({ persona, onRemove }: { persona: Persona; onRemove: () => void }) {
+  const label = personaLabel(persona);
   const profile = [
     persona.role_keywords.length ? persona.role_keywords.slice(0, 3).join(", ") : null,
     persona.seniority.length ? persona.seniority.join("/") : null,
@@ -79,11 +81,11 @@ function PersonaCard({ persona, onRemove }: { persona: Persona; onRemove: () => 
         <CardContent>
           <Link to={`/personas/${persona.id}`} className="flex w-full items-start gap-3 text-left">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
-              {initials(persona.name)}
+              {initials(label)}
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="truncate font-medium">{persona.name}</span>
+                <span className="truncate font-medium">{label}</span>
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 {profile.length ? profile.join(" · ") : "No preferences set yet"}
@@ -110,7 +112,7 @@ function PersonaCard({ persona, onRemove }: { persona: Persona; onRemove: () => 
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Remove ${persona.name}`}
+                aria-label={`Remove ${label}`}
                 className="text-muted-foreground hover:text-destructive"
               >
                 <Trash2 />
@@ -118,7 +120,7 @@ function PersonaCard({ persona, onRemove }: { persona: Persona; onRemove: () => 
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Remove {persona.name}?</AlertDialogTitle>
+                <AlertDialogTitle>Remove {label}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Its resume history and answer bank go with it. A persona that already has
                   applications cannot be removed at all.

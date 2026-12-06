@@ -1,7 +1,6 @@
 export type Persona = {
   id: number;
   slug: string;
-  name: string;
   role_keywords: string[];
   seniority: string[];
   job_types: string[];
