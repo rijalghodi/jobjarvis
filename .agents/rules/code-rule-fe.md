@@ -8,7 +8,8 @@
 ## UI
 
 - Use shadcn/ui components (Radix UI variant) first.
-- If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it. if already installed, use it no override.
+- If shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it.
+- If shadcn component exists, use it. Don't overwrite, except if you want to make adjustment manually.
 - Use `lucide-react` for icons.
 - Style with Tailwind classes. Write custom CSS only when Tailwind can't do it.
 - Use motion for motion style, use it mindfully to add micro-interactions that enhance user experience.
@@ -28,7 +29,7 @@
 
 - Use `react-hook-form` for form state.
 - Use `zod` for validation, connected with `@hookform/resolvers/zod`.
-- Add informative placeholder text to all inputs, use "****" for password fields.
+- Add informative placeholder text to all inputs, use "\*\*\*\*" for password fields.
 
 ## State
 

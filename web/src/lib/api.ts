@@ -1,8 +1,11 @@
 /** Thin wrapper over fetch. Same origin in production, proxied in dev. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const isFormData = init?.body instanceof FormData;
   const response = await fetch(`/api${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...init,
+    headers: isFormData
+      ? init?.headers
+      : { 'Content-Type': 'application/json', ...init?.headers },
   });
 
   if (!response.ok) {
@@ -34,4 +37,5 @@ export const api = {
   patch: <T,>(path: string, body: unknown) =>
     request<T>(path, { method: 'PATCH', body: JSON.stringify(body) }),
   delete: (path: string) => request<void>(path, { method: 'DELETE' }),
+  upload: <T,>(path: string, body: FormData) => request<T>(path, { method: 'POST', body }),
 };

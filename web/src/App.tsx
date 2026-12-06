@@ -8,7 +8,6 @@ import { AppLayout } from "@/layouts/app-layout";
 import { Applications } from "@/pages/applications";
 import { JobDetail } from "@/pages/job-detail";
 import { Jobs } from "@/pages/jobs";
-import { MyPersona } from "@/pages/my-persona";
 import { Onboarding } from "@/pages/onboarding";
 import { PersonaEdit } from "@/pages/persona-edit";
 import { Personas } from "@/pages/personas";
@@ -50,7 +49,6 @@ function Shell() {
         <Route path="/jobs/:jobId" element={<JobDetail />} />
         <Route path="/jobs/:jobId/review" element={<Review />} />
         <Route path="/applications" element={<Applications />} />
-        <Route path="/my-persona" element={<MyPersona />} />
         <Route path="/personas" element={<Personas />} />
         <Route path="/personas/:personaId" element={<PersonaEdit backTo="/personas" />} />
         <Route path="/settings" element={<SettingsPage />} />

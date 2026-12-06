@@ -14,12 +14,19 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { Notice } from "@/components/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePersonas } from "@/hooks/use-persona";
 import { api } from "@/lib/api";
@@ -29,27 +36,34 @@ import type { JobDetail as JobDetailShape, Prepared } from "@/types";
 
 export function JobDetail() {
   const { jobId } = useParams();
-  const { selected } = usePersonas();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { personas } = usePersonas();
   const [detail, setDetail] = useState<JobDetailShape | null>(null);
+
+  const paramPersona = searchParams.get("persona");
+  const personaId =
+    (paramPersona && personas.some((p) => p.id === Number(paramPersona))
+      ? Number(paramPersona)
+      : personas[0]?.id) ?? null;
 
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<{ message: string; output?: string } | null>(null);
 
   useEffect(() => {
-    const suffix = selected ? `?persona_id=${selected.id}` : "";
+    const suffix = personaId ? `?persona_id=${personaId}` : "";
     api.get<JobDetailShape>(`/jobs/${jobId}${suffix}`).then(setDetail);
-  }, [jobId, selected]);
+  }, [jobId, personaId]);
 
   async function tailor() {
-    if (!selected) return;
+    if (!personaId) return;
     setWorking(true);
     setProblem(null);
     setPrepared(null);
     try {
       setPrepared(
         await api.post<Prepared>("/applications/prepare", {
-          persona_id: selected.id,
+          persona_id: personaId,
           job_id: Number(jobId),
           with_cover_letter: true,
         }),
@@ -129,12 +143,34 @@ export function JobDetail() {
         </dl>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border p-6">
+          {personas.length > 0 && (
+            <Select
+              value={personaId ? String(personaId) : ""}
+              onValueChange={(next) => {
+                setSearchParams({ persona: next }, { replace: true });
+                setPrepared(null);
+                setProblem(null);
+              }}
+            >
+              <SelectTrigger className="w-48" aria-label="Persona for this job">
+                <SelectValue placeholder="Choose persona" />
+              </SelectTrigger>
+              <SelectContent>
+                {personas.map((persona) => (
+                  <SelectItem key={persona.id} value={String(persona.id)}>
+                    {persona.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
           {detail.easy_apply ? (
-            <Button size="lg" disabled={working}>
+            <Button size="lg" disabled={working || !personaId}>
               <Zap /> Easy apply
             </Button>
           ) : (
-            <Button size="lg" onClick={tailor} disabled={working || !selected}>
+            <Button size="lg" onClick={tailor} disabled={working || !personaId}>
               {working ? <Loader2 className="animate-spin" /> : <Wand />}
               {working ? "Writing…" : "Tailor CV and cover letter"}
             </Button>
@@ -157,7 +193,7 @@ export function JobDetail() {
         )}
       </Card>
 
-      {problem && <Problem problem={problem} />}
+      {problem && <Problem problem={problem} personaId={personaId} />}
       {prepared && <Result prepared={prepared} />}
 
       <Card>
@@ -299,11 +335,17 @@ function Change({ label, items }: { label: string; items?: string[] }) {
   );
 }
 
-function Problem({ problem }: { problem: { message: string; output?: string } }) {
+function Problem({
+  problem,
+  personaId,
+}: {
+  problem: { message: string; output?: string };
+  personaId: number | null;
+}) {
   // Two of the three refusals are fixed on another screen, so the message that
   // names the fix also links to it — otherwise the reader has to go hunting.
   const fix = problem.message.includes("no CV yet")
-    ? { to: "/my-persona", label: "Fill in the CV" }
+    ? { to: personaId ? `/personas/${personaId}` : "/personas", label: "Fill in the CV" }
     : /api key|provider/i.test(problem.message)
       ? { to: "/settings?section=model", label: "Open model settings" }
       : null;

@@ -110,6 +110,8 @@ export type ScoredJob = {
   job: Job;
   score: number;
   reason: string;
+  persona_id?: number | null;
+  persona_name?: string | null;
 };
 
 /** One page of jobs, with the size of the whole filtered set. */
@@ -276,6 +278,24 @@ export type CvVersionSummary = {
   schema_version: number;
   note: string;
   created_at: string;
+};
+
+export type ExtractedPersonaHints = {
+  name: string;
+  role_keywords: string[];
+  seniority: string[];
+  locations: string[];
+  include_keywords: string[];
+  phone: string;
+  linkedin_url: string;
+  current_title: string;
+  languages: string[];
+};
+
+export type ExtractedCv = {
+  document: CvDocument;
+  persona: ExtractedPersonaHints;
+  used_llm: boolean;
 };
 
 export type ScrapeRun = {

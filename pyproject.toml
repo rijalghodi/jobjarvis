@@ -16,6 +16,7 @@ dependencies = [
     "jinja2>=3.1",
     "python-multipart>=0.0.20",
     "python-dotenv>=1.1",
+    "pypdf>=5.0",
     # fastapi 0.165's telemetry calls opentelemetry's get_logger positionally;
     # 1.46 made those arguments keyword-only. Unpin when fastapi catches up.
     "opentelemetry-api<1.46",

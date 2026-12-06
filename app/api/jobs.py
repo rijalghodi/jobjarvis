@@ -17,6 +17,8 @@ class ScoredJob(BaseModel):
     job: Job
     score: int
     reason: str
+    persona_id: int | None = None
+    persona_name: str | None = None
 
 
 class Facets(BaseModel):
@@ -108,9 +110,7 @@ def index(
 
     excluded = 0
 
-    if persona is None:
-        scored = [ScoredJob(job=job, score=0, reason="no persona selected") for job in jobs]
-    else:
+    if persona is not None:
         scored = []
         for job in jobs:
             if scoring.blocked(job, persona):
@@ -118,8 +118,44 @@ def index(
                 continue
             result = scoring.score(job, persona)
             if result.total >= min_score:
-                scored.append(ScoredJob(job=job, score=result.total, reason=result.reason()))
+                scored.append(
+                    ScoredJob(
+                        job=job,
+                        score=result.total,
+                        reason=result.reason(),
+                        persona_id=persona.id,
+                        persona_name=persona.name,
+                    )
+                )
         scored.sort(key=lambda entry: entry.score, reverse=True)
+    else:
+        all_personas = list(session.exec(select(Persona)).all())
+        if not all_personas:
+            scored = [ScoredJob(job=job, score=0, reason="no persona yet") for job in jobs]
+        else:
+            scored = []
+            for job in jobs:
+                best: tuple[int, str, Persona] | None = None
+                for candidate in all_personas:
+                    if scoring.blocked(job, candidate):
+                        continue
+                    result = scoring.score(job, candidate)
+                    if best is None or result.total > best[0]:
+                        best = (result.total, result.reason(), candidate)
+                if best is None:
+                    excluded += 1
+                    continue
+                if best[0] >= min_score:
+                    scored.append(
+                        ScoredJob(
+                            job=job,
+                            score=best[0],
+                            reason=best[1],
+                            persona_id=best[2].id,
+                            persona_name=best[2].name,
+                        )
+                    )
+            scored.sort(key=lambda entry: entry.score, reverse=True)
 
     return JobPage(
         items=scored[offset : offset + limit],

@@ -12,6 +12,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 import { usePersonas } from "@/hooks/use-persona";
@@ -23,6 +30,7 @@ import type { Facets, Job, JobPage } from "@/types";
 const PER_PAGE = 25;
 
 type Filters = {
+  personaId: number | null;
   q: string;
   minScore: number;
   jobTypes: string[];
@@ -32,6 +40,7 @@ type Filters = {
 };
 
 const BLANK: Filters = {
+  personaId: null,
   q: "",
   minScore: 0,
   jobTypes: [],
@@ -41,12 +50,17 @@ const BLANK: Filters = {
 };
 
 export function Jobs() {
-  const { personas, selected, loading } = usePersonas();
+  const { personas, loading } = usePersonas();
   const [page, setPage] = useState<JobPage | null>(null);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [filters, setFilters] = useState<Filters>(BLANK);
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState(false);
+
+  const activePersona = useMemo(
+    () => personas.find((persona) => persona.id === filters.personaId) ?? null,
+    [personas, filters.personaId],
+  );
 
   const active =
     (filters.q ? 1 : 0) +
@@ -58,7 +72,7 @@ export function Jobs() {
 
   const criteria = useMemo(() => {
     const params = new URLSearchParams();
-    if (selected) params.set("persona_id", String(selected.id));
+    if (filters.personaId !== null) params.set("persona_id", String(filters.personaId));
     if (filters.q) params.set("q", filters.q);
     if (filters.minScore) params.set("min_score", String(filters.minScore));
     if (filters.salaryMin) params.set("salary_min", filters.salaryMin);
@@ -66,7 +80,7 @@ export function Jobs() {
     filters.jobTypes.forEach((value) => params.append("job_type", value));
     filters.sources.forEach((value) => params.append("source", value));
     return params.toString();
-  }, [selected, filters]);
+  }, [filters]);
 
   // Changing a filter re-ranks everything, so page 4 of the old result set is
   // not page 4 of the new one. Going back to the first page is the only honest
@@ -112,26 +126,49 @@ export function Jobs() {
     <PageLayout
       title="Jobs"
       description={
-        selected ? `Scored against ${selected.name}. Best first.` : "Pick a persona to see scores."
+        activePersona
+          ? `Scored against ${activePersona.name}. Best first.`
+          : "Best match across all personas."
       }
       actions={
-        <Button
-          variant={open || active ? "default" : "outline"}
-          size="lg"
-          onClick={() => setOpen(!open)}
-        >
-          <SlidersHorizontal />
-          Filter{active > 0 && ` · ${active}`}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={filters.personaId === null ? "all" : String(filters.personaId)}
+            onValueChange={(next) =>
+              setFilters({ ...filters, personaId: next === "all" ? null : Number(next) })
+            }
+          >
+            <SelectTrigger className="w-48" aria-label="Filter by persona">
+              <SelectValue placeholder="All personas" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All personas</SelectItem>
+              {personas.map((persona) => (
+                <SelectItem key={persona.id} value={String(persona.id)}>
+                  {persona.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant={open || active ? "default" : "outline"}
+            size="lg"
+            onClick={() => setOpen(!open)}
+          >
+            <SlidersHorizontal />
+            Filter{active > 0 && ` · ${active}`}
+          </Button>
+        </div>
       }
     >
-      {selected && selected.role_keywords.length === 0 && (
+      {activePersona && activePersona.role_keywords.length === 0 && (
         <Notice
           tone="warning"
-          title={`${selected.name} has no preferences yet, so nothing can be scored.`}
+          title={`${activePersona.name} has no preferences yet, so nothing can be scored.`}
         >
           Every job below shows 0 because there is nothing to match against.{" "}
-          <Link className="underline" to="/my-persona">
+          <Link className="underline" to={`/personas/${activePersona.id}`}>
             Add role keywords
           </Link>{" "}
           and the list will sort itself.
@@ -161,7 +198,11 @@ export function Jobs() {
       {page === null ? (
         <JobsSkeleton />
       ) : page.items.length === 0 ? (
-        <EmptyJobs facets={facets} filtered={active > 0} onClear={() => setFilters(BLANK)} />
+        <EmptyJobs
+          facets={facets}
+          filtered={active > 0 || filters.personaId !== null}
+          onClear={() => setFilters(BLANK)}
+        />
       ) : (
         <div className="space-y-2.5">
           <PagePagination
@@ -172,14 +213,21 @@ export function Jobs() {
             unit="job"
           />
           <ul className="space-y-3">
-            {page.items.map(({ job, score, reason }) => (
-              <JobRow key={job.id} job={job} score={score} reason={reason} />
+            {page.items.map(({ job, score, reason, persona_id, persona_name }) => (
+              <JobRow
+                key={job.id}
+                job={job}
+                score={score}
+                reason={reason}
+                personaId={filters.personaId ?? persona_id ?? null}
+                personaName={filters.personaId === null ? (persona_name ?? null) : null}
+              />
             ))}
           </ul>
           {page.excluded > 0 && (
             <p className="text-xs text-muted-foreground">
-              {page.excluded} job{page.excluded === 1 ? "" : "s"} hidden by this persona’s
-              exclusions.
+              {page.excluded} job{page.excluded === 1 ? "" : "s"} hidden by{" "}
+              {activePersona ? `${activePersona.name}’s` : "persona"} exclusions.
             </p>
           )}
           <PagePagination
@@ -217,10 +265,24 @@ function JobsSkeleton() {
   );
 }
 
-function JobRow({ job, score, reason }: { job: Job; score: number; reason: string }) {
+function JobRow({
+  job,
+  score,
+  reason,
+  personaId,
+  personaName,
+}: {
+  job: Job;
+  score: number;
+  reason: string;
+  personaId: number | null;
+  personaName: string | null;
+}) {
+  const to = personaId ? `/jobs/${job.id}?persona=${personaId}` : `/jobs/${job.id}`;
+
   return (
     <li>
-      <Link to={`/jobs/${job.id}`} className="block">
+      <Link to={to} className="block">
         <Card className="transition hover:ring-2 hover:ring-primary/40">
           <CardContent className="flex gap-4">
             <ScoreDial score={score} />
@@ -248,6 +310,7 @@ function JobRow({ job, score, reason }: { job: Job; score: number; reason: strin
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {personaName && <Badge variant="secondary">{personaName}</Badge>}
                 {job.remote && <Badge className="bg-success/15 text-success">Remote</Badge>}
                 {job.job_type && <Badge variant="secondary">{job.job_type}</Badge>}
                 <Badge variant="outline">{job.source}</Badge>

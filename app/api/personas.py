@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app import config
+from app import config, cv_extract
 from app import cv as cv_store
 from app.cv import CvDocument
+from app.cv_extract import ExtractedCv
 from app.db import get_session
 from app.models import Answer, Application, CvVersion, Persona
 
@@ -102,6 +103,19 @@ def store(body: PersonaIn, session: Session = Depends(get_session)) -> Persona:
 
     config.applications_dir(persona.slug).mkdir(parents=True, exist_ok=True)
     return persona
+
+
+@router.post("/extract-cv")
+async def extract_cv(
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+) -> ExtractedCv:
+    """Extract a structured master CV and persona hints from an uploaded PDF."""
+    raw = await file.read()
+    try:
+        return cv_extract.extract_cv(raw, session)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
 
 
 @router.get("/{persona_id}")

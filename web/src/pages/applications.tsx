@@ -6,8 +6,13 @@ import { EmptyState } from "@/components/empty-state";
 import { PagePagination } from "@/components/page-pagination";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { usePersonas } from "@/hooks/use-persona";
@@ -26,30 +31,42 @@ const STATUS: Record<string, "default" | "secondary" | "outline" | "destructive"
 };
 
 export function Applications() {
-  const { selected } = usePersonas();
+  const { personas } = usePersonas();
   const [page, setPage] = useState<ApplicationPage | null>(null);
   const [offset, setOffset] = useState(0);
-  const [mine, setMine] = useState(true);
+  const [personaId, setPersonaId] = useState<number | null>(null);
 
-  useEffect(() => setOffset(0), [mine, selected?.id]);
+  useEffect(() => setOffset(0), [personaId]);
 
   useEffect(() => {
-    const scope = mine && selected ? `persona_id=${selected.id}&` : "";
+    const scope = personaId !== null ? `persona_id=${personaId}&` : "";
     api
       .get<ApplicationPage>(`/applications?${scope}limit=${PER_PAGE}&offset=${offset}`)
       .then(setPage);
-  }, [offset, mine, selected?.id]);
+  }, [offset, personaId]);
 
   return (
     <PageLayout
       title="Applications"
       description="Every CV and cover letter you have had drafted, newest first."
       actions={
-        selected && (
-          <Label className="font-normal text-muted-foreground">
-            <Checkbox checked={mine} onCheckedChange={(next) => setMine(next === true)} />
-            Only {selected.name}
-          </Label>
+        personas.length > 0 && (
+          <Select
+            value={personaId === null ? "all" : String(personaId)}
+            onValueChange={(next) => setPersonaId(next === "all" ? null : Number(next))}
+          >
+            <SelectTrigger className="w-48" aria-label="Filter by persona">
+              <SelectValue placeholder="All personas" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All personas</SelectItem>
+              {personas.map((persona) => (
+                <SelectItem key={persona.id} value={String(persona.id)}>
+                  {persona.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )
       }
     >

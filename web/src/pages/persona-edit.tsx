@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { ChoiceOne } from "@/components/choice-group";
+import { CvPdfUpload } from "@/components/cv-pdf-upload";
 import { MoneyField } from "@/components/money-field";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import { cvFormSchema, EMPTY_CV, type CvForm } from "@/lib/cv-schema";
 import { NOTICE_PERIODS, personaSchema, screeningSchema, type ScreeningForm } from "@/lib/persona-schema";
-import type { Answer, CvOut, CvTemplate, CvVersionSummary, Persona } from "@/types";
+import type { Answer, CvOut, CvTemplate, CvVersionSummary, ExtractedCv, Persona } from "@/types";
 
 const preferencesSchema = personaSchema.extend({ cv_template_name: z.string() });
 type PreferencesForm = z.infer<typeof preferencesSchema>;
@@ -42,13 +43,12 @@ const autoSchema = z.object({
 });
 type AutoForm = z.infer<typeof autoSchema>;
 
-/** The form behind both persona screens.
- *
- * Reached two ways, and the difference is a prop rather than a guess: the route
- * /personas/:id passes `backTo`, because you got there from a list and want to
- * return to it; /my-persona passes `personaId` and no `backTo`, because it is a
- * nav destination of its own with nothing behind it.
- */
+type ImportedCvState = {
+  data: ExtractedCv;
+  filename: string;
+  key: number;
+};
+
 export function PersonaEdit({
   personaId: given,
   backTo,
@@ -56,10 +56,16 @@ export function PersonaEdit({
   const params = useParams();
   const personaId = given ?? Number(params.personaId);
   const [persona, setPersona] = useState<Persona | null>(null);
+  const [imported, setImported] = useState<ImportedCvState | null>(null);
 
   useEffect(() => {
     api.get<Persona>(`/personas/${personaId}`).then(setPersona);
   }, [personaId]);
+
+  function handleImported(data: ExtractedCv, filename: string) {
+    setImported({ data, filename, key: Date.now() });
+    toast.success("CV extracted — review and edit the fields, then save.");
+  }
 
   if (!persona) return <Skeleton className="h-64 w-full rounded-xl" />;
 
@@ -74,24 +80,28 @@ export function PersonaEdit({
         </Link>
       )}
 
-      <PageLayout title={persona.name} description="Each tab saves on its own.">
+      <PageLayout
+        title={persona.name}
+        description="Each tab saves on its own."
+        actions={<CvPdfUpload compact label="Import CV (PDF)" onExtracted={handleImported} />}
+      >
         <Tabs defaultValue="preferences">
           <TabsList variant="line">
             <TabsTrigger value="preferences">Preferences</TabsTrigger>
             <TabsTrigger value="cv">CV</TabsTrigger>
             <TabsTrigger value="screening">Screening</TabsTrigger>
-          <TabsTrigger value="answers">Answers</TabsTrigger>
+            <TabsTrigger value="answers">Answers</TabsTrigger>
             <TabsTrigger value="auto">Auto mode</TabsTrigger>
           </TabsList>
 
           <TabsContent value="preferences" className="mt-6">
-            <Preferences persona={persona} onSaved={setPersona} />
+            <Preferences persona={persona} onSaved={setPersona} imported={imported} />
           </TabsContent>
           <TabsContent value="cv" className="mt-6">
-            <CvTab personaId={personaId} />
+            <CvTab personaId={personaId} imported={imported} onImported={handleImported} />
           </TabsContent>
           <TabsContent value="screening" className="mt-6">
-            <Screening persona={persona} onSaved={setPersona} />
+            <Screening persona={persona} onSaved={setPersona} imported={imported} />
           </TabsContent>
           <TabsContent value="answers" className="mt-6">
             <Answers personaId={personaId} />
@@ -166,9 +176,11 @@ function FieldError({ message }: { message?: string }) {
 function Preferences({
   persona,
   onSaved,
+  imported,
 }: {
   persona: Persona;
   onSaved: (next: Persona) => void;
+  imported: ImportedCvState | null;
 }) {
   const { refresh } = usePersonas();
   const [templates, setTemplates] = useState<CvTemplate[]>([]);
@@ -195,6 +207,23 @@ function Preferences({
   useEffect(() => {
     api.get<CvTemplate[]>("/templates").then(setTemplates);
   }, []);
+
+  useEffect(() => {
+    if (!imported) return;
+    const hints = imported.data.persona;
+    if (hints.role_keywords.length > 0) {
+      form.setValue("role_keywords", hints.role_keywords, { shouldDirty: true });
+    }
+    if (hints.seniority.length > 0) {
+      form.setValue("seniority", hints.seniority, { shouldDirty: true });
+    }
+    if (hints.locations.length > 0) {
+      form.setValue("locations", hints.locations, { shouldDirty: true });
+    }
+    if (hints.include_keywords.length > 0) {
+      form.setValue("include_keywords", hints.include_keywords, { shouldDirty: true });
+    }
+  }, [imported, form]);
 
   const submit = form.handleSubmit(async (values) => {
     const saved = await api.put<Persona>(`/personas/${persona.id}`, { ...persona, ...values });
@@ -397,7 +426,15 @@ function Preferences({
 
 /* -------------------------------------------------------------------- CV -- */
 
-function CvTab({ personaId }: { personaId: number }) {
+function CvTab({
+  personaId,
+  imported,
+  onImported,
+}: {
+  personaId: number;
+  imported: ImportedCvState | null;
+  onImported: (data: ExtractedCv, filename: string) => void;
+}) {
   const [versions, setVersions] = useState<CvVersionSummary[]>([]);
   const [ready, setReady] = useState(false);
 
@@ -411,11 +448,22 @@ function CvTab({ personaId }: { personaId: number }) {
 
   useEffect(() => {
     api.get<CvOut>(`/personas/${personaId}/cv`).then((out) => {
-      form.reset({ document: out.document ?? EMPTY_CV, note: "" });
+      if (!imported) {
+        form.reset({ document: out.document ?? EMPTY_CV, note: "" });
+      }
       setReady(true);
     });
     api.get<CvVersionSummary[]>(`/personas/${personaId}/cv/versions`).then(setVersions);
   }, [personaId, form]);
+
+  useEffect(() => {
+    if (!imported) return;
+    form.reset({
+      document: imported.data.document,
+      note: `Imported from ${imported.filename}`,
+    });
+    setReady(true);
+  }, [imported, form]);
 
   const submit = form.handleSubmit(async (values) => {
     await api.put<CvOut>(`/personas/${personaId}/cv`, values);
@@ -430,6 +478,12 @@ function CvTab({ personaId }: { personaId: number }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      <CvPdfUpload
+        onExtracted={onImported}
+        label="Import from existing CV (PDF)"
+        hint="Upload a PDF CV to extract its fields into this master CV. Review and edit anything before clicking Save version."
+      />
+
       <Section title="About you">
         <div className="grid gap-3 sm:grid-cols-2">
           {(
@@ -739,7 +793,15 @@ function Answers({ personaId }: { personaId: number }) {
  * value it can put in a box, and "when can you start" has five real answers, not
  * a paragraph. Two of them also filter the job list — see the hints.
  */
-function Screening({ persona, onSaved }: { persona: Persona; onSaved: (next: Persona) => void }) {
+function Screening({
+  persona,
+  onSaved,
+  imported,
+}: {
+  persona: Persona;
+  onSaved: (next: Persona) => void;
+  imported: ImportedCvState | null;
+}) {
   const form = useForm<ScreeningForm>({
     resolver: zodResolver(screeningSchema),
     defaultValues: {
@@ -758,6 +820,19 @@ function Screening({ persona, onSaved }: { persona: Persona; onSaved: (next: Per
       current_salary_hourly: persona.current_salary_hourly,
     },
   });
+
+  useEffect(() => {
+    if (!imported) return;
+    const hints = imported.data.persona;
+    if (hints.phone) form.setValue("phone", hints.phone, { shouldDirty: true });
+    if (hints.linkedin_url) form.setValue("linkedin_url", hints.linkedin_url, { shouldDirty: true });
+    if (hints.current_title) {
+      form.setValue("current_title", hints.current_title, { shouldDirty: true });
+    }
+    if (hints.languages.length > 0) {
+      form.setValue("languages", hints.languages, { shouldDirty: true });
+    }
+  }, [imported, form]);
 
   const submit = form.handleSubmit(async (values) => {
     const saved = await api.put<Persona>(`/personas/${persona.id}`, { ...persona, ...values });

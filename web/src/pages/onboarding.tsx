@@ -1,11 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm, type UseFormReturn } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
+import { CvPdfUpload } from "@/components/cv-pdf-upload";
 import { MoneyField } from "@/components/money-field";
 import { Notice } from "@/components/notice";
 import { TagInput } from "@/components/tag-input";
@@ -21,11 +23,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { usePersonas } from "@/hooks/use-persona";
 import { api } from "@/lib/api";
+import { EMPTY_CV } from "@/lib/cv-schema";
 import { BLANK_PERSONA, personaSchema, type PersonaForm } from "@/lib/persona-schema";
 import { cn } from "@/lib/utils";
-import type { Board, Persona, Settings } from "@/types";
+import type { Board, CvDocument, ExtractedCv, ExtractedPersonaHints, Persona, Settings } from "@/types";
 
 const SENIORITY = ["Intern", "Junior", "Mid", "Senior", "Staff", "Lead", "Principal", "Manager"];
 
@@ -64,12 +68,15 @@ type Step = {
 
 export function Onboarding() {
   const navigate = useNavigate();
-  const { personas, refresh, select } = usePersonas();
+  const { personas, refresh } = usePersonas();
   const [params] = useSearchParams();
   const cloneFrom = params.get("clone");
 
   const [step, setStep] = useState(0);
   const [failure, setFailure] = useState("");
+  const [masterCv, setMasterCv] = useState<CvDocument | null>(null);
+  const [cvFileName, setCvFileName] = useState("");
+  const [cvHints, setCvHints] = useState<ExtractedPersonaHints | null>(null);
 
   const form = useForm<PersonaForm>({
     resolver: zodResolver(personaSchema),
@@ -77,8 +84,27 @@ export function Onboarding() {
     mode: "onChange",
   });
 
+  function handleCvExtracted(result: ExtractedCv, filename: string) {
+    setMasterCv(result.document);
+    setCvFileName(filename);
+    setCvHints(result.persona);
+
+    const { persona: hints } = result;
+    if (hints.name) form.setValue("name", hints.name, { shouldValidate: true });
+    if (hints.role_keywords.length > 0) {
+      form.setValue("role_keywords", hints.role_keywords, { shouldValidate: true });
+    }
+    if (hints.seniority.length > 0) form.setValue("seniority", hints.seniority);
+    if (hints.locations.length > 0) form.setValue("locations", hints.locations);
+    if (hints.include_keywords.length > 0) {
+      form.setValue("include_keywords", hints.include_keywords);
+    }
+
+    toast.success("CV extracted — fields pre-filled. You can edit any step.");
+  }
+
   // Cloning copies the preferences and marks the name, because a clone that
-  // keeps the name is indistinguishable from the original in the switcher.
+  // keeps the name is indistinguishable from the original in the list.
   useEffect(() => {
     if (!cloneFrom) return;
     const source = personas.find((persona) => persona.id === Number(cloneFrom));
@@ -93,11 +119,18 @@ export function Onboarding() {
       salary_floor_yearly: source.salary_floor_yearly,
       salary_floor_hourly: source.salary_floor_hourly,
       currency: source.currency,
+      include_keywords: [...source.include_keywords],
+      exclude_keywords: [...source.exclude_keywords],
+      exclude_companies: [...source.exclude_companies],
     });
   }, [cloneFrom, personas, form]);
 
   const first = personas.length === 0;
-  const steps = buildSteps(form, first);
+  const steps = buildSteps(form, first, {
+    masterCv,
+    setMasterCv,
+    onCvExtracted: handleCvExtracted,
+  });
   const current = steps[step]!;
   const last = step === steps.length - 1;
 
@@ -113,9 +146,22 @@ export function Onboarding() {
         ...values,
         name: values.name.trim(),
         currency: values.currency.trim() || "USD",
+        ...(cvHints
+          ? {
+              phone: cvHints.phone,
+              linkedin_url: cvHints.linkedin_url,
+              current_title: cvHints.current_title,
+              languages: cvHints.languages,
+            }
+          : {}),
       });
+      if (masterCv && persona.id) {
+        await api.put(`/personas/${persona.id}/cv`, {
+          document: masterCv,
+          note: cvFileName ? `Imported from ${cvFileName}` : "Imported during onboarding",
+        });
+      }
       await refresh();
-      if (persona.id) select(persona.id);
       navigate("/jobs");
     } catch (problem) {
       setFailure(problem instanceof Error ? problem.message : "Could not save the persona.");
@@ -193,7 +239,15 @@ export function Onboarding() {
 
 /* ------------------------------------------------------------------ steps -- */
 
-function buildSteps(form: UseFormReturn<PersonaForm>, first: boolean): Step[] {
+function buildSteps(
+  form: UseFormReturn<PersonaForm>,
+  first: boolean,
+  cv: {
+    masterCv: CvDocument | null;
+    setMasterCv: (next: CvDocument | null) => void;
+    onCvExtracted: (result: ExtractedCv, filename: string) => void;
+  },
+): Step[] {
   const { control, formState } = form;
 
   const steps: Step[] = [
@@ -204,19 +258,27 @@ function buildSteps(form: UseFormReturn<PersonaForm>, first: boolean): Step[] {
         : "A persona is one job hunt: its own preferences, CV and answer bank.",
       fields: ["name"],
       body: (
-        <div className="space-y-3">
-          <Controller
-            control={control}
-            name="name"
-            render={({ field }) => (
-              <Input autoFocus placeholder="e.g. Backend Engineer, or Barista" {...field} />
-            )}
+        <div className="space-y-4">
+          <CvPdfUpload
+            onExtracted={cv.onCvExtracted}
+            label="Start from an existing CV (PDF) — optional"
+            hint="Upload your CV to auto-fill persona fields and store it as this persona's master CV. You can edit everything."
           />
-          <FieldError message={formState.errors.name?.message} />
-          <p className="text-sm text-muted-foreground">
-            Name it after the hunt, not after yourself — you might run <em>Software Engineer</em>{" "}
-            and <em>Barista</em> side by side, each with its own CV.
-          </p>
+
+          <div className="space-y-3">
+            <Controller
+              control={control}
+              name="name"
+              render={({ field }) => (
+                <Input autoFocus placeholder="e.g. Backend Engineer, or Barista" {...field} />
+              )}
+            />
+            <FieldError message={formState.errors.name?.message} />
+            <p className="text-sm text-muted-foreground">
+              Name it after the hunt, not after yourself — you might run <em>Software Engineer</em>{" "}
+              and <em>Barista</em> side by side, each with its own CV.
+            </p>
+          </div>
         </div>
       ),
     },
@@ -343,6 +405,18 @@ function buildSteps(form: UseFormReturn<PersonaForm>, first: boolean): Step[] {
         </div>
       ),
     },
+    {
+      title: "Master CV",
+      lead: "Saved as this persona's master CV. Upload a PDF to extract it, or edit any extracted fields below.",
+      optional: true,
+      body: (
+        <OnboardingCvStep
+          value={cv.masterCv}
+          onChange={cv.setMasterCv}
+          onExtracted={cv.onCvExtracted}
+        />
+      ),
+    },
   ];
 
   // Boards and the API key belong to the installation, not to a persona. Asking
@@ -362,6 +436,223 @@ function buildSteps(form: UseFormReturn<PersonaForm>, first: boolean): Step[] {
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return <p className="text-sm text-destructive">{message}</p>;
+}
+
+/* ----------------------------------------------------------- master cv step -- */
+
+function OnboardingCvStep({
+  value,
+  onChange,
+  onExtracted,
+}: {
+  value: CvDocument | null;
+  onChange: (next: CvDocument | null) => void;
+  onExtracted: (result: ExtractedCv, filename: string) => void;
+}) {
+  const doc = value ?? EMPTY_CV;
+
+  function update(patch: Partial<CvDocument>) {
+    onChange({ ...doc, ...patch });
+  }
+
+  function updateBasics(field: keyof CvDocument["basics"], next: string) {
+    update({ basics: { ...doc.basics, [field]: next } });
+  }
+
+  return (
+    <div className="space-y-5">
+      <CvPdfUpload
+        onExtracted={onExtracted}
+        label="Extract from PDF CV"
+        hint="Upload a PDF CV to populate the master CV below. You can still edit every field."
+      />
+
+      {value && (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["name", "Full name"],
+                ["headline", "Headline, e.g. Backend Engineer"],
+                ["email", "Email"],
+                ["phone", "Phone"],
+                ["location", "Location"],
+              ] as const
+            ).map(([field, placeholder]) => (
+              <div key={field} className="space-y-1">
+                <Label className="capitalize">{field}</Label>
+                <Input
+                  placeholder={placeholder}
+                  value={doc.basics[field]}
+                  onChange={(event) => updateBasics(field, event.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-1">
+            <Label>Summary</Label>
+            <Textarea
+              className="min-h-20"
+              placeholder="Two or three lines on what you do."
+              value={doc.summary}
+              onChange={(event) => update({ summary: event.target.value })}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>Experience ({doc.experience.length})</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  update({
+                    experience: [
+                      ...doc.experience,
+                      {
+                        id: `entry-${doc.experience.length + 1}`,
+                        organisation: "",
+                        role: "",
+                        location: "",
+                        start: "",
+                        end: null,
+                        bullets: [],
+                        tags: [],
+                      },
+                    ],
+                  })
+                }
+              >
+                <Plus /> Add role
+              </Button>
+            </div>
+            {doc.experience.map((item, index) => (
+              <div key={item.id || index} className="space-y-2 rounded-lg border border-border p-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Input
+                    placeholder="Role"
+                    value={item.role}
+                    onChange={(event) => {
+                      const next = [...doc.experience];
+                      next[index] = { ...item, role: event.target.value };
+                      update({ experience: next });
+                    }}
+                  />
+                  <Input
+                    placeholder="Organisation"
+                    value={item.organisation}
+                    onChange={(event) => {
+                      const next = [...doc.experience];
+                      next[index] = { ...item, organisation: event.target.value };
+                      update({ experience: next });
+                    }}
+                  />
+                  <Input
+                    placeholder="Start, e.g. 2023-01"
+                    value={item.start}
+                    onChange={(event) => {
+                      const next = [...doc.experience];
+                      next[index] = { ...item, start: event.target.value };
+                      update({ experience: next });
+                    }}
+                  />
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="End (blank for present)"
+                      value={item.end ?? ""}
+                      onChange={(event) => {
+                        const next = [...doc.experience];
+                        next[index] = { ...item, end: event.target.value || null };
+                        update({ experience: next });
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label="Remove role"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() =>
+                        update({
+                          experience: doc.experience.filter((_, i) => i !== index),
+                        })
+                      }
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </div>
+                <Textarea
+                  className="min-h-16"
+                  placeholder="One achievement per line"
+                  value={item.bullets.join("\n")}
+                  onChange={(event) => {
+                    const next = [...doc.experience];
+                    next[index] = { ...item, bullets: event.target.value.split("\n") };
+                    update({ experience: next });
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>Skills ({doc.skills.length})</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => update({ skills: [...doc.skills, { group: "", skills: [] }] })}
+              >
+                <Plus /> Add group
+              </Button>
+            </div>
+            {doc.skills.map((group, index) => (
+              <div key={index} className="flex gap-2">
+                <Input
+                  className="w-40"
+                  placeholder="Group"
+                  value={group.group}
+                  onChange={(event) => {
+                    const next = [...doc.skills];
+                    next[index] = { ...group, group: event.target.value };
+                    update({ skills: next });
+                  }}
+                />
+                <Input
+                  placeholder="Comma separated skills"
+                  value={group.skills.join(", ")}
+                  onChange={(event) => {
+                    const next = [...doc.skills];
+                    next[index] = {
+                      ...group,
+                      skills: event.target.value.split(",").map((part) => part.trim()),
+                    };
+                    update({ skills: next });
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Remove skill group"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() =>
+                    update({ skills: doc.skills.filter((_, i) => i !== index) })
+                  }
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------ boards step -- */

@@ -3,23 +3,23 @@ import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
-import { PersonaSwitcher } from "@/components/persona-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
-/** `Persona` here means *this* persona's settings.
- *
- * Switching between personas is the switcher's job, top right; the nav item is
- * for the one thing you do far more often — editing the hunt you are on.
- */
 const NAV = [
+  { to: "/personas", label: "Personas", icon: UserRound },
   { to: "/jobs", label: "Jobs", icon: Briefcase },
   { to: "/applications", label: "Applications", icon: FileText },
-  { to: "/personas", label: "Persona", icon: UserRound },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppLayout({ children, nav = true }: { children: ReactNode; nav?: boolean }) {
+export function AppLayout({
+  children,
+  nav = true,
+}: {
+  children: ReactNode;
+  nav?: boolean;
+}) {
   const { pathname } = useLocation();
 
   return (
@@ -56,7 +56,6 @@ export function AppLayout({ children, nav = true }: { children: ReactNode; nav?:
 
           <span className="flex-1" />
           <ThemeToggle />
-          <PersonaSwitcher />
         </div>
       </header>
 

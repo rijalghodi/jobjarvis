@@ -1,4 +1,4 @@
-import { Check, Copy, Plus, Trash2 } from "lucide-react";
+import { Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -22,11 +22,10 @@ import { usePersonas } from "@/hooks/use-persona";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import { initials } from "@/lib/initials";
-import { cn } from "@/lib/utils";
 import type { Persona } from "@/types";
 
 export function Personas() {
-  const { personas, selected, select, refresh, loading } = usePersonas();
+  const { personas, refresh, loading } = usePersonas();
   const [problem, setProblem] = useState("");
 
   if (loading) return <Skeleton className="h-40 w-full rounded-xl" />;
@@ -44,7 +43,7 @@ export function Personas() {
   return (
     <PageLayout
       title="Personas"
-      description="One job hunt each: its own preferences, CV, answer bank and applications. Open one to edit it; “Use this” switches the app to it."
+      description="One job hunt each: its own preferences, CV, answer bank and applications. Open one to edit it."
       actions={
         <Link to="/onboarding" className={buttonVariants({ size: "lg" })}>
           <Plus /> New persona
@@ -58,8 +57,6 @@ export function Personas() {
           <PersonaCard
             key={persona.id}
             persona={persona}
-            active={persona.id === selected?.id}
-            onUse={() => select(persona.id)}
             onRemove={() => remove(persona)}
           />
         ))}
@@ -70,13 +67,9 @@ export function Personas() {
 
 function PersonaCard({
   persona,
-  active,
-  onUse,
   onRemove,
 }: {
   persona: Persona;
-  active: boolean;
-  onUse: () => void;
   onRemove: () => void;
 }) {
   const profile = [
@@ -93,23 +86,15 @@ function PersonaCard({
 
   return (
     <li>
-      <Card className={cn("h-full", active && "ring-2 ring-primary/40")}>
+      <Card className="h-full transition hover:ring-2 hover:ring-primary/30">
         <CardContent>
-          {/* Opening a persona and switching to it are different intentions, so
-              they are different targets: the card opens, the button switches. */}
           <Link to={`/personas/${persona.id}`} className="flex w-full items-start gap-3 text-left">
-            <span
-              className={cn(
-                "flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
-                active ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground",
-              )}
-            >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
               {initials(persona.name)}
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <span className="truncate font-medium">{persona.name}</span>
-                {active && <Check className="size-4 shrink-0 text-primary" />}
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
                 {profile.length ? profile.join(" · ") : "No preferences set yet"}
@@ -130,11 +115,6 @@ function PersonaCard({
             </Link>
           </Button>
           <span className="flex-1" />
-          {!active && (
-            <Button variant="secondary" size="sm" onClick={onUse}>
-              Use this
-            </Button>
-          )}
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
