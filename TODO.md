@@ -15,7 +15,7 @@
 - [x] Remove input Resume template input field in db.
 - [x] Add field: remote_enabled, onsite_enabled, location_remote, location_onsite. In form, add different swith for onsite and remote, if active, show location
 - [x] Remove history resume
-- [ ] Adjust Onboarding Step
+- [x] Adjust Onboarding Step
       In onboarding step, divide into steps:
       Job Preference, Resume, Screening, and Auto Mode (but make the wording smooth). Per step is not a single question anymore. It can be much.
       Upload CV/Resume only exist in Resume section, not in the first

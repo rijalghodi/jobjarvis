@@ -119,6 +119,24 @@ export const screeningSchema = z.object({
 
 export type ScreeningForm = z.infer<typeof screeningSchema>;
 
+export const BLANK_SCREENING: ScreeningForm = {
+  work_countries: [],
+  needs_sponsorship: false,
+  notice_period: "",
+  open_to_relocation: false,
+  willing_to_travel: false,
+  languages: [],
+  phone: "",
+  linkedin_url: "",
+  current_country: "",
+  current_city: "",
+  current_title: "",
+  current_salary_yearly: null,
+  current_salary_hourly: null,
+  salary_floor_yearly: null,
+  salary_floor_hourly: null,
+};
+
 export const answerSchema = z.object({
   question: z.string().trim().min(1, "What does the posting ask?"),
   answer: z.string(),
@@ -139,3 +157,25 @@ export const autoSchema = z.object({
 });
 
 export type AutoForm = z.infer<typeof autoSchema>;
+
+export const BLANK_AUTO: AutoForm = {
+  auto_apply: false,
+  auto_min_score: 80,
+  auto_daily_cap: 10,
+  auto_allow_cover_letter: false,
+};
+
+/** Onboarding fills in all three groups at once, so it needs one shape that
+ *  covers them. The edit screen keeps them apart: there each tab saves alone. */
+export const onboardingSchema = personaSchema.extend({
+  ...screeningSchema.shape,
+  ...autoSchema.shape,
+});
+
+export type OnboardingForm = z.infer<typeof onboardingSchema>;
+
+export const BLANK_ONBOARDING: OnboardingForm = {
+  ...BLANK_PERSONA,
+  ...BLANK_SCREENING,
+  ...BLANK_AUTO,
+};

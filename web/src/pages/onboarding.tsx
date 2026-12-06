@@ -1,109 +1,70 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
+
+import { zodResolver } from "@hookform/resolvers/zod";
 
 import { useCreatePersona, usePersonas } from "@/api/personas";
 import { useUpdatePersonaResume } from "@/api/resumes";
-import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
-import { SwitchField, TagField } from "@/components/form-fields";
-import { ResumePdfUpload } from "@/components/resume-pdf-upload";
 import { Notice } from "@/components/notice";
-import { TagInput } from "@/components/tag-input";
-import { Badge } from "@/components/ui/badge";
+import { buildSteps } from "@/components/onboarding/steps";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
-import { api } from "@/lib/api";
-import { EMPTY_RESUME } from "@/lib/resume-schema";
-import {
-  BLANK_PERSONA,
-  JOB_TYPES,
-  ONSITE_LOCATION_SUGGESTIONS,
-  REMOTE_LOCATION_SUGGESTIONS,
-  personaSchema,
-  ROLE_SUGGESTIONS,
-  SENIORITY_OPTIONS,
-  type PersonaForm,
-} from "@/lib/persona-schema";
+import { BLANK_ONBOARDING, onboardingSchema, type OnboardingForm } from "@/lib/persona-schema";
 import { cn } from "@/lib/utils";
-import type {
-  Board,
-  ExtractedPersonaHints,
-  ExtractedResume,
-  ResumeDocument,
-  Settings,
-} from "@/types";
-
-type Step = {
-  title: string;
-  lead: string;
-  optional?: boolean;
-  /** Fields this step owns, so Continue only validates what is on screen. */
-  fields?: (keyof PersonaForm)[];
-  body: ReactNode;
-};
+import type { ExtractedResume, ResumeDocument } from "@/types";
 
 export function Onboarding() {
   const navigate = useNavigate();
   const { data: personas = [] } = usePersonas();
   const createPersona = useCreatePersona();
   const updateResume = useUpdatePersonaResume();
+
   const [params] = useSearchParams();
   const cloneFrom = params.get("clone");
 
   const [step, setStep] = useState(0);
   const [failure, setFailure] = useState("");
   const [masterResume, setMasterResume] = useState<ResumeDocument | null>(null);
-  const [resumeHints, setResumeHints] = useState<ExtractedPersonaHints | null>(null);
 
-  const form = useForm<PersonaForm>({
-    resolver: zodResolver(personaSchema),
-    defaultValues: BLANK_PERSONA,
-    mode: "onChange",
+  const form = useForm<OnboardingForm>({
+    resolver: zodResolver(onboardingSchema),
+    defaultValues: BLANK_ONBOARDING,
   });
 
-  // The filename was only ever used to label a resume version; nothing records
-  // one now.
-  function handleResumeExtracted(result: ExtractedResume, _filename: string) {
+  function handleResumeExtracted(result: ExtractedResume) {
     setMasterResume(result.document);
-    setResumeHints(result.persona);
 
+    // The upload lives in the resume step, which comes after the preferences
+    // one, so anything already answered is left alone: a guess from a PDF must
+    // never overwrite what someone typed on purpose.
     const { persona: hints } = result;
-    if (hints.role_keywords.length > 0) {
-      form.setValue("role_keywords", hints.role_keywords, {
-        shouldValidate: true,
-      });
+    const values = form.getValues();
+
+    if (hints.role_keywords.length > 0 && values.role_keywords.length === 0) {
+      form.setValue("role_keywords", hints.role_keywords);
     }
-    if (hints.seniority.length > 0) form.setValue("seniority", hints.seniority);
-    if (hints.locations.length > 0) {
+    if (hints.seniority.length > 0 && values.seniority.length === 0) {
+      form.setValue("seniority", hints.seniority);
+    }
+    if (hints.locations.length > 0 && values.location_onsite.length === 0) {
       form.setValue("location_onsite", hints.locations);
       form.setValue("onsite_enabled", true);
     }
-    if (hints.include_keywords.length > 0) {
+    if (hints.include_keywords.length > 0 && values.include_keywords.length === 0) {
       form.setValue("include_keywords", hints.include_keywords);
     }
-
-    toast.success("Resume extracted — fields pre-filled. You can edit any step.");
+    if (hints.phone && !values.phone) form.setValue("phone", hints.phone);
+    if (hints.linkedin_url && !values.linkedin_url) {
+      form.setValue("linkedin_url", hints.linkedin_url);
+    }
+    if (hints.current_title && !values.current_title) {
+      form.setValue("current_title", hints.current_title);
+    }
+    if (hints.languages.length > 0 && values.languages.length === 0) {
+      form.setValue("languages", hints.languages);
+    }
   }
 
   // A clone starts as a copy of the preferences and nothing else. It is told
@@ -114,6 +75,7 @@ export function Onboarding() {
     const source = personas.find((persona) => persona.id === Number(cloneFrom));
     if (!source) return;
     form.reset({
+      ...BLANK_ONBOARDING,
       role_keywords: [...source.role_keywords],
       seniority: [...source.seniority],
       job_types: [...source.job_types],
@@ -144,17 +106,7 @@ export function Onboarding() {
   const submit = form.handleSubmit(async (values) => {
     setFailure("");
     try {
-      const persona = await createPersona.mutateAsync({
-        ...values,
-        ...(resumeHints
-          ? {
-              phone: resumeHints.phone,
-              linkedin_url: resumeHints.linkedin_url,
-              current_title: resumeHints.current_title,
-              languages: resumeHints.languages,
-            }
-          : {}),
-      });
+      const persona = await createPersona.mutateAsync(values);
       if (masterResume && persona.id) {
         await updateResume.mutateAsync({ id: persona.id, data: { document: masterResume } });
       }
@@ -194,7 +146,7 @@ export function Onboarding() {
         >
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">{current.title}</h1>
           {current.lead && <p className="mt-2 text-muted-foreground">{current.lead}</p>}
-          <div className="mt-6">{current.body}</div>
+          <div className="mt-6 space-y-4">{current.body}</div>
         </motion.div>
       </AnimatePresence>
 
@@ -230,593 +182,5 @@ export function Onboarding() {
         )}
       </div>
     </form>
-  );
-}
-
-/* ------------------------------------------------------------------ steps -- */
-
-function buildSteps(
-  form: UseFormReturn<PersonaForm>,
-  first: boolean,
-  resume: {
-    masterResume: ResumeDocument | null;
-    setMasterResume: (next: ResumeDocument | null) => void;
-    onResumeExtracted: (result: ExtractedResume, filename: string) => void;
-  },
-): Step[] {
-  const { control, formState } = form;
-  // The places belong under the switch that enables them, so they are mounted
-  // with it rather than sitting there inert.
-  const remoteEnabled = useWatch({ control, name: "remote_enabled" });
-  const onsiteEnabled = useWatch({ control, name: "onsite_enabled" });
-
-  const steps: Step[] = [
-    {
-      title: first ? "Welcome to JobJarvis" : "New persona",
-      lead: first
-        ? "This app collects jobs from company job boards, scores them against what you want, and tailors a resume for the ones you pick. Start from a resume if you have one — every step after this is pre-filled from it."
-        : "A persona is one job hunt: its own preferences, resume and answer bank.",
-      body: (
-        <ResumePdfUpload
-          onExtracted={resume.onResumeExtracted}
-          label="Start from an existing resume (PDF) — optional"
-          hint="Upload your resume to auto-fill persona fields and store it as this persona's master resume. You can edit everything."
-        />
-      ),
-    },
-    {
-      title: "What should match?",
-      lead: "Words that appear in the job titles you want. This is the single biggest part of the match score.",
-      fields: ["role_keywords"],
-      body: (
-        <div className="space-y-3">
-          <Controller
-            control={control}
-            name="role_keywords"
-            render={({ field }) => (
-              <TagInput
-                value={field.value}
-                onChange={field.onChange}
-                placeholder="e.g. backend engineer"
-                suggestions={ROLE_SUGGESTIONS}
-              />
-            )}
-          />
-          <FieldError message={formState.errors.role_keywords?.message} />
-        </div>
-      ),
-    },
-    {
-      title: "What level?",
-      lead: "Leave it empty and seniority is simply not scored — that is better than guessing.",
-      optional: true,
-      body: (
-        <Controller
-          control={control}
-          name="seniority"
-          render={({ field }) => (
-            <TagInput
-              value={field.value}
-              onChange={field.onChange}
-              placeholder="e.g. Senior"
-              suggestions={SENIORITY_OPTIONS}
-            />
-          )}
-        />
-      ),
-    },
-    {
-      title: "What kind of work?",
-      lead: "Most boards do not publish this. Pick anyway — it only scores when the job says.",
-      optional: true,
-      body: (
-        <Controller
-          control={control}
-          name="job_types"
-          render={({ field }) => (
-            <ChoiceGroup options={JOB_TYPES} value={field.value} onChange={field.onChange} />
-          )}
-        />
-      ),
-    },
-    {
-      title: "Where?",
-      lead: "Remote and on-site are two separate offers. Accept either, both, or neither — neither means location is not scored at all.",
-      optional: true,
-      body: (
-        <FieldGroup>
-          <Field orientation="horizontal">
-            <FieldContent>
-              <FieldTitle>Remote</FieldTitle>
-              <FieldDescription>Jobs the board marks as remote.</FieldDescription>
-            </FieldContent>
-            <SwitchField control={control} name="remote_enabled" id="onboarding-remote" />
-          </Field>
-          {remoteEnabled && (
-            <Field>
-              <FieldLabel>Remote from</FieldLabel>
-              <FieldDescription>Leave empty for anywhere.</FieldDescription>
-              <TagField
-                control={control}
-                name="location_remote"
-                placeholder="e.g. Worldwide"
-                suggestions={REMOTE_LOCATION_SUGGESTIONS}
-              />
-            </Field>
-          )}
-
-          <Field orientation="horizontal">
-            <FieldContent>
-              <FieldTitle>On-site</FieldTitle>
-              <FieldDescription>Jobs at an office.</FieldDescription>
-            </FieldContent>
-            <SwitchField control={control} name="onsite_enabled" id="onboarding-onsite" />
-          </Field>
-          {onsiteEnabled && (
-            <Field>
-              <FieldLabel>On-site in</FieldLabel>
-              <FieldDescription>Leave empty for anywhere.</FieldDescription>
-              <TagField
-                control={control}
-                name="location_onsite"
-                placeholder="e.g. Jakarta"
-                suggestions={ONSITE_LOCATION_SUGGESTIONS}
-              />
-            </Field>
-          )}
-        </FieldGroup>
-      ),
-    },
-    {
-      title: "Master resume",
-      lead: "Saved as this persona's master resume. Upload a PDF to extract it, or edit any extracted fields below.",
-      optional: true,
-      body: (
-        <OnboardingResumeStep
-          value={resume.masterResume}
-          onChange={resume.setMasterResume}
-          onExtracted={resume.onResumeExtracted}
-        />
-      ),
-    },
-  ];
-
-  // Boards and the API key belong to the installation, not to a persona. Asking
-  // for them again on the second persona would imply the first one's answers did
-  // not count — and the second would be editing the same rows. The first run sets
-  // them up; after that both live in Settings.
-  if (first) {
-    steps.push(
-      { title: "Where should jobs come from?", lead: "", body: <BoardsStep /> },
-      {
-        title: "Connect a model",
-        lead: "",
-        optional: true,
-        body: <ApiKeyStep />,
-      },
-    );
-  }
-
-  return steps;
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-  return <p className="text-sm text-destructive">{message}</p>;
-}
-
-/* ------------------------------------------------------- master resume step -- */
-
-function OnboardingResumeStep({
-  value,
-  onChange,
-  onExtracted,
-}: {
-  value: ResumeDocument | null;
-  onChange: (next: ResumeDocument | null) => void;
-  onExtracted: (result: ExtractedResume, filename: string) => void;
-}) {
-  const doc = value ?? EMPTY_RESUME;
-
-  function update(patch: Partial<ResumeDocument>) {
-    onChange({ ...doc, ...patch });
-  }
-
-  function updateBasics(field: keyof ResumeDocument["basics"], next: string) {
-    update({ basics: { ...doc.basics, [field]: next } });
-  }
-
-  return (
-    <div className="space-y-5">
-      <ResumePdfUpload
-        onExtracted={onExtracted}
-        label="Extract from PDF resume"
-        hint="Upload a PDF resume to populate the master resume below. You can still edit every field."
-      />
-
-      {value && (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                ["name", "Full name"],
-                ["headline", "Headline, e.g. Backend Engineer"],
-                ["email", "Email"],
-                ["phone", "Phone"],
-                ["location", "Location"],
-              ] as const
-            ).map(([field, placeholder]) => (
-              <div key={field} className="space-y-1">
-                <Label className="capitalize">{field}</Label>
-                <Input
-                  placeholder={placeholder}
-                  value={doc.basics[field]}
-                  onChange={(event) => updateBasics(field, event.target.value)}
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-1">
-            <Label>Summary</Label>
-            <Textarea
-              className="min-h-20"
-              placeholder="Two or three lines on what you do."
-              value={doc.summary}
-              onChange={(event) => update({ summary: event.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Experience ({doc.experience.length})</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  update({
-                    experience: [
-                      ...doc.experience,
-                      {
-                        id: `entry-${doc.experience.length + 1}`,
-                        organisation: "",
-                        role: "",
-                        location: "",
-                        start: "",
-                        end: null,
-                        bullets: [],
-                        tags: [],
-                      },
-                    ],
-                  })
-                }
-              >
-                <Plus /> Add role
-              </Button>
-            </div>
-            {doc.experience.map((item, index) => (
-              <div key={item.id || index} className="space-y-2 rounded-lg border border-border p-3">
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Input
-                    placeholder="Role"
-                    value={item.role}
-                    onChange={(event) => {
-                      const next = [...doc.experience];
-                      next[index] = { ...item, role: event.target.value };
-                      update({ experience: next });
-                    }}
-                  />
-                  <Input
-                    placeholder="Organisation"
-                    value={item.organisation}
-                    onChange={(event) => {
-                      const next = [...doc.experience];
-                      next[index] = {
-                        ...item,
-                        organisation: event.target.value,
-                      };
-                      update({ experience: next });
-                    }}
-                  />
-                  <Input
-                    placeholder="Start, e.g. 2023-01"
-                    value={item.start}
-                    onChange={(event) => {
-                      const next = [...doc.experience];
-                      next[index] = { ...item, start: event.target.value };
-                      update({ experience: next });
-                    }}
-                  />
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="End (blank for present)"
-                      value={item.end ?? ""}
-                      onChange={(event) => {
-                        const next = [...doc.experience];
-                        next[index] = {
-                          ...item,
-                          end: event.target.value || null,
-                        };
-                        update({ experience: next });
-                      }}
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Remove role"
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() =>
-                        update({
-                          experience: doc.experience.filter((_, i) => i !== index),
-                        })
-                      }
-                    >
-                      <Trash2 />
-                    </Button>
-                  </div>
-                </div>
-                <Textarea
-                  className="min-h-16"
-                  placeholder="One achievement per line"
-                  value={item.bullets.join("\n")}
-                  onChange={(event) => {
-                    const next = [...doc.experience];
-                    next[index] = {
-                      ...item,
-                      bullets: event.target.value.split("\n"),
-                    };
-                    update({ experience: next });
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Skills ({doc.skills.length})</Label>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => update({ skills: [...doc.skills, { group: "", skills: [] }] })}
-              >
-                <Plus /> Add group
-              </Button>
-            </div>
-            {doc.skills.map((group, index) => (
-              <div key={index} className="flex gap-2">
-                <Input
-                  className="w-40"
-                  placeholder="Group"
-                  value={group.group}
-                  onChange={(event) => {
-                    const next = [...doc.skills];
-                    next[index] = { ...group, group: event.target.value };
-                    update({ skills: next });
-                  }}
-                />
-                <Input
-                  placeholder="Comma separated skills"
-                  value={group.skills.join(", ")}
-                  onChange={(event) => {
-                    const next = [...doc.skills];
-                    next[index] = {
-                      ...group,
-                      skills: event.target.value.split(",").map((part) => part.trim()),
-                    };
-                    update({ skills: next });
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Remove skill group"
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={() => update({ skills: doc.skills.filter((_, i) => i !== index) })}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------ boards step -- */
-
-function BoardsStep() {
-  const [boards, setBoards] = useState<Board[]>([]);
-  const [token, setToken] = useState("");
-  const [source, setSource] = useState<"greenhouse" | "lever">("greenhouse");
-  const [busy, setBusy] = useState(false);
-
-  const load = () => api.get<Board[]>("/settings/boards").then(setBoards);
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function add() {
-    if (!token.trim()) return;
-    setBusy(true);
-    try {
-      await api.post("/settings/boards", { source, token });
-      setToken("");
-      await load();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="space-y-5">
-      <div className="rounded-lg border border-border bg-card p-4 text-sm leading-relaxed">
-        <p>
-          Companies like Stripe do not build their own careers page — they rent one from{" "}
-          <strong>Greenhouse</strong> or <strong>Lever</strong>. Each company gets a nickname in the
-          address:
-        </p>
-        <pre className="mt-3 rounded bg-muted/50 p-3 text-xs">
-          {`job-boards.greenhouse.io/stripe   →  stripe
-jobs.lever.co/spotify             →  spotify`}
-        </pre>
-        <p className="mt-3">
-          That nickname is all JobJarvis needs — no account, no key. Every morning it asks each
-          board what it has.
-        </p>
-        <p className="mt-3 text-muted-foreground">
-          Neither company publishes a list of who rents from them, so this list is yours to build.
-          Open a company&rsquo;s careers page; if the address contains <code>greenhouse.io</code> or{" "}
-          <code>lever.co</code>, the last part is the nickname. A wrong nickname shows up as an
-          error here rather than failing silently.
-        </p>
-      </div>
-
-      <div className="flex gap-2">
-        <Select value={source} onValueChange={(next) => setSource(next as typeof source)}>
-          <SelectTrigger className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="greenhouse">greenhouse</SelectItem>
-            <SelectItem value="lever">lever</SelectItem>
-          </SelectContent>
-        </Select>
-        <Input
-          placeholder="Company nickname, e.g. stripe"
-          value={token}
-          onChange={(event) => setToken(event.target.value)}
-          onBlur={() => token.trim() && add()}
-          onKeyDown={(event) => event.key === "Enter" && add()}
-        />
-        <Button type="button" variant="outline" onClick={add} disabled={busy || !token.trim()}>
-          Add
-        </Button>
-      </div>
-
-      <div>
-        <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          {boards.length} board{boards.length === 1 ? "" : "s"} ready
-        </p>
-        <ul className="flex flex-wrap gap-1.5">
-          {boards.map((board) => (
-            <li key={board.id}>
-              <Badge variant="secondary">
-                {board.source}/{board.token}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-muted-foreground">
-          A few well-known boards are already here so you can start straight away. Add or remove any
-          of them later in Settings.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/* ----------------------------------------------------------- api key step -- */
-
-function ApiKeyStep() {
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [key, setKey] = useState("");
-  const [choice, setChoice] = useState<"anthropic" | "openai">("anthropic");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    api.get<Settings>("/settings").then((value) => {
-      setSettings(value);
-      setChoice(value.llm_provider);
-    });
-  }, []);
-
-  async function save() {
-    setSaving(true);
-    try {
-      setSettings(
-        await api.put<Settings>("/settings", {
-          llm_provider: choice,
-          [`${choice}_api_key`]: key,
-        }),
-      );
-      setKey("");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const active = settings?.providers.find((provider) => provider.name === choice);
-
-  return (
-    <div className="space-y-5">
-      <div className="rounded-lg border border-border bg-card p-4 text-sm leading-relaxed">
-        <p>
-          Collecting and scoring jobs needs no key at all — you can skip this and browse straight
-          away.
-        </p>
-        <p className="mt-3">
-          A key is needed only for the two writing jobs: <strong>tailoring your resume</strong> to a
-          posting and <strong>drafting a cover letter</strong>. You pay the provider directly for
-          what you use; there is no JobJarvis account.
-        </p>
-      </div>
-
-      <ChoiceOne
-        value={choice}
-        onChange={(next) => setChoice(next as typeof choice)}
-        options={[
-          { value: "anthropic", label: "Anthropic", hint: "Claude models" },
-          { value: "openai", label: "OpenAI", hint: "GPT models" },
-        ]}
-      />
-
-      <div className="space-y-2">
-        <a
-          className="inline-flex items-center gap-1 text-sm underline"
-          href={
-            choice === "anthropic"
-              ? "https://console.anthropic.com/settings/keys"
-              : "https://platform.openai.com/api-keys"
-          }
-          target="_blank"
-          rel="noreferrer"
-        >
-          {choice === "anthropic" ? "Get an Anthropic key" : "Get an OpenAI key"}
-          <ExternalLink className="size-3.5" />
-        </a>
-
-        {active?.key_from_env ? (
-          <p className="text-sm text-muted-foreground">
-            Already supplied by the <code>{choice.toUpperCase()}_API_KEY</code> environment
-            variable.
-          </p>
-        ) : (
-          <div className="flex gap-2">
-            <Input
-              type="password"
-              placeholder="****"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-            />
-            <Button type="button" variant="outline" onClick={save} disabled={saving || !key}>
-              {saving ? <Loader2 className="animate-spin" /> : null}
-              Save
-            </Button>
-          </div>
-        )}
-
-        <p className="text-xs text-muted-foreground">
-          Stored unencrypted in <code>data/app.db</code> on this machine. That folder is gitignored
-          — do not commit it or share it as a backup.
-        </p>
-      </div>
-    </div>
   );
 }
