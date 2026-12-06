@@ -16,20 +16,23 @@ export function ResumeSkillsFields({
   const skills = useFieldArray({ control, name: "document.skills" });
 
   return (
-    <FieldGroup className="gap-4">
+    <FieldGroup className="gap-2">
+      {/* The rows are one table: only the first carries the column headings, and
+          every row below reads up to them. */}
       {skills.fields.map((item, index) => (
-        <Field key={item.id} orientation="horizontal" className="items-end">
+        <Field key={item.id} orientation="horizontal" className="items-end gap-2">
           <Field className="w-44 shrink-0">
-            <FieldLabel htmlFor={`skills-${item.id}-group`}>Group</FieldLabel>
+            {index === 0 && <FieldLabel htmlFor={`skills-${item.id}-group`}>Group</FieldLabel>}
             <Input
               id={`skills-${item.id}-group`}
               placeholder="e.g. Languages"
+              aria-label={index === 0 ? undefined : "Group"}
               {...register(`document.skills.${index}.group`)}
             />
           </Field>
 
           <Field>
-            <FieldLabel htmlFor={`skills-${item.id}-skills`}>Skills</FieldLabel>
+            {index === 0 && <FieldLabel htmlFor={`skills-${item.id}-skills`}>Skills</FieldLabel>}
             <Controller
               control={control}
               name={`document.skills.${index}.skills`}
@@ -37,6 +40,7 @@ export function ResumeSkillsFields({
                 <Input
                   id={`skills-${item.id}-skills`}
                   placeholder="Comma separated, e.g. Go, TypeScript, Python"
+                  aria-label={index === 0 ? undefined : "Skills"}
                   value={field.value.join(", ")}
                   onChange={(event) =>
                     field.onChange(event.target.value.split(",").map((part) => part.trim()))
