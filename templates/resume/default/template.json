@@ -3,6 +3,6 @@
   "label": "Default — single column",
   "description": "One column, restrained, ATS-readable. Ships with the app and is editable in the browser.",
   "entry": "main.tex",
-  "cv_schema_version": 1,
+  "resume_schema_version": 1,
   "builtin": true
 }

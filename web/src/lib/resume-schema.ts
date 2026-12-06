@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-import type { CvDocument } from "@/types";
+import type { ResumeDocument } from "@/types";
 
-/** The CV document, as the form sees it.
+/** The resume document, as the form sees it.
  *
- * Deliberately permissive: a half-written CV is a normal state to save in, and
+ * Deliberately permissive: a half-written resume is a normal state to save in, and
  * refusing to store one would lose work. Only the shape is enforced — the parts
  * tailoring depends on (entry ids) are filled in for you.
  */
-export const cvSchema = z.object({
+export const resumeSchema = z.object({
   schema_version: z.number(),
   basics: z.object({
     name: z.string(),
@@ -70,14 +70,14 @@ export const cvSchema = z.object({
   order: z.array(z.string()),
 });
 
-export const cvFormSchema = z.object({
-  document: cvSchema,
+export const resumeFormSchema = z.object({
+  document: resumeSchema,
   note: z.string(),
 });
 
-export type CvForm = z.infer<typeof cvFormSchema>;
+export type ResumeForm = z.infer<typeof resumeFormSchema>;
 
-export const EMPTY_CV: CvDocument = {
+export const EMPTY_RESUME: ResumeDocument = {
   schema_version: 1,
   basics: { name: "", headline: "", email: "", phone: "", location: "", links: [] },
   summary: "",

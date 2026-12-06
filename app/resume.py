@@ -1,4 +1,4 @@
-"""The CV document: one shape, used for both the master CV and the tailored output.
+"""The resume document: one shape, used for both the master resume and the tailored output.
 
 The template only ever learns one structure, so tailoring is "the same document,
 narrowed and reworded" rather than a second schema to keep in step.
@@ -11,7 +11,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 from sqlmodel import Session, desc, select
 
-from app.models import CvVersion, now
+from app.models import ResumeVersion, now
 
 SCHEMA_VERSION = 1
 
@@ -110,7 +110,7 @@ DEFAULT_ORDER = [
 ]
 
 
-class CvDocument(BaseModel):
+class ResumeDocument(BaseModel):
     schema_version: int = SCHEMA_VERSION
 
     basics: Basics = Field(default_factory=Basics)
@@ -132,27 +132,27 @@ class CvDocument(BaseModel):
 # ---------------------------------------------------------------- versioning --
 
 
-def current(session: Session, persona_id: int) -> CvVersion | None:
-    """The newest version is the current CV."""
+def current(session: Session, persona_id: int) -> ResumeVersion | None:
+    """The newest version is the current resume."""
     return session.exec(
-        select(CvVersion)
-        .where(CvVersion.persona_id == persona_id)
-        .order_by(desc(CvVersion.id))
+        select(ResumeVersion)
+        .where(ResumeVersion.persona_id == persona_id)
+        .order_by(desc(ResumeVersion.id))
     ).first()
 
 
-def document(session: Session, persona_id: int) -> CvDocument:
-    """The current CV, or an empty one when the persona has never saved."""
+def document(session: Session, persona_id: int) -> ResumeDocument:
+    """The current resume, or an empty one when the persona has never saved."""
     version = current(session, persona_id)
     if version is None:
-        return CvDocument()
+        return ResumeDocument()
 
-    return CvDocument.model_validate(version.content)
+    return ResumeDocument.model_validate(version.content)
 
 
-def save(session: Session, persona_id: int, doc: CvDocument, note: str = "") -> CvVersion:
+def save(session: Session, persona_id: int, doc: ResumeDocument, note: str = "") -> ResumeVersion:
     """Insert a new version. Never updates: that is the whole point."""
-    version = CvVersion(
+    version = ResumeVersion(
         persona_id=persona_id,
         content=doc.model_dump(mode="json"),
         schema_version=doc.schema_version,
@@ -165,20 +165,20 @@ def save(session: Session, persona_id: int, doc: CvDocument, note: str = "") -> 
     return version
 
 
-def history(session: Session, persona_id: int, limit: int = 50) -> list[CvVersion]:
+def history(session: Session, persona_id: int, limit: int = 50) -> list[ResumeVersion]:
     return list(
         session.exec(
-            select(CvVersion)
-            .where(CvVersion.persona_id == persona_id)
-            .order_by(desc(CvVersion.id))
+            select(ResumeVersion)
+            .where(ResumeVersion.persona_id == persona_id)
+            .order_by(desc(ResumeVersion.id))
             .limit(limit)
         ).all()
     )
 
 
-def sample() -> CvDocument:
-    """A filled-in CV, so the template preview works before you have entered one."""
-    return CvDocument(
+def sample() -> ResumeDocument:
+    """A filled-in resume, so the template preview works before you have entered one."""
+    return ResumeDocument(
         basics=Basics(
             name="Ada Lovelace",
             headline="Senior Software Engineer",

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { ChoiceOne } from "@/components/choice-group";
-import { CvPdfUpload } from "@/components/cv-pdf-upload";
+import { ResumePdfUpload } from "@/components/resume-pdf-upload";
 import { MoneyField } from "@/components/money-field";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -28,11 +28,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { usePersonas } from "@/hooks/use-persona";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import { cvFormSchema, EMPTY_CV, type CvForm } from "@/lib/cv-schema";
+import { EMPTY_RESUME, resumeFormSchema, type ResumeForm } from "@/lib/resume-schema";
 import { NOTICE_PERIODS, personaSchema, screeningSchema, type ScreeningForm } from "@/lib/persona-schema";
-import type { Answer, CvOut, CvTemplate, CvVersionSummary, ExtractedCv, Persona } from "@/types";
+import type {
+  Answer,
+  ExtractedResume,
+  Persona,
+  ResumeOut,
+  ResumeTemplate,
+  ResumeVersionSummary,
+} from "@/types";
 
-const preferencesSchema = personaSchema.extend({ cv_template_name: z.string() });
+const preferencesSchema = personaSchema.extend({ resume_template_name: z.string() });
 type PreferencesForm = z.infer<typeof preferencesSchema>;
 
 const autoSchema = z.object({
@@ -43,8 +50,8 @@ const autoSchema = z.object({
 });
 type AutoForm = z.infer<typeof autoSchema>;
 
-type ImportedCvState = {
-  data: ExtractedCv;
+type ImportedResumeState = {
+  data: ExtractedResume;
   filename: string;
   key: number;
 };
@@ -56,15 +63,15 @@ export function PersonaEdit({
   const params = useParams();
   const personaId = given ?? Number(params.personaId);
   const [persona, setPersona] = useState<Persona | null>(null);
-  const [imported, setImported] = useState<ImportedCvState | null>(null);
+  const [imported, setImported] = useState<ImportedResumeState | null>(null);
 
   useEffect(() => {
     api.get<Persona>(`/personas/${personaId}`).then(setPersona);
   }, [personaId]);
 
-  function handleImported(data: ExtractedCv, filename: string) {
+  function handleImported(data: ExtractedResume, filename: string) {
     setImported({ data, filename, key: Date.now() });
-    toast.success("CV extracted — review and edit the fields, then save.");
+    toast.success("Resume extracted — review and edit the fields, then save.");
   }
 
   if (!persona) return <Skeleton className="h-64 w-full rounded-xl" />;
@@ -83,12 +90,12 @@ export function PersonaEdit({
       <PageLayout
         title={persona.name}
         description="Each tab saves on its own."
-        actions={<CvPdfUpload compact label="Import CV (PDF)" onExtracted={handleImported} />}
+        actions={<ResumePdfUpload compact label="Import resume (PDF)" onExtracted={handleImported} />}
       >
         <Tabs defaultValue="preferences">
           <TabsList variant="line">
             <TabsTrigger value="preferences">Preferences</TabsTrigger>
-            <TabsTrigger value="cv">CV</TabsTrigger>
+            <TabsTrigger value="resume">Resume</TabsTrigger>
             <TabsTrigger value="screening">Screening</TabsTrigger>
             <TabsTrigger value="answers">Answers</TabsTrigger>
             <TabsTrigger value="auto">Auto mode</TabsTrigger>
@@ -97,8 +104,8 @@ export function PersonaEdit({
           <TabsContent value="preferences" className="mt-6">
             <Preferences persona={persona} onSaved={setPersona} imported={imported} />
           </TabsContent>
-          <TabsContent value="cv" className="mt-6">
-            <CvTab personaId={personaId} imported={imported} onImported={handleImported} />
+          <TabsContent value="resume" className="mt-6">
+            <ResumeTab personaId={personaId} imported={imported} onImported={handleImported} />
           </TabsContent>
           <TabsContent value="screening" className="mt-6">
             <Screening persona={persona} onSaved={setPersona} imported={imported} />
@@ -180,10 +187,10 @@ function Preferences({
 }: {
   persona: Persona;
   onSaved: (next: Persona) => void;
-  imported: ImportedCvState | null;
+  imported: ImportedResumeState | null;
 }) {
   const { refresh } = usePersonas();
-  const [templates, setTemplates] = useState<CvTemplate[]>([]);
+  const [templates, setTemplates] = useState<ResumeTemplate[]>([]);
 
   const form = useForm<PreferencesForm>({
     resolver: zodResolver(preferencesSchema),
@@ -200,12 +207,12 @@ function Preferences({
       exclude_keywords: persona.exclude_keywords,
       exclude_companies: persona.exclude_companies,
       currency: persona.currency,
-      cv_template_name: persona.cv_template_name,
+      resume_template_name: persona.resume_template_name,
     },
   });
 
   useEffect(() => {
-    api.get<CvTemplate[]>("/templates").then(setTemplates);
+    api.get<ResumeTemplate[]>("/templates").then(setTemplates);
   }, []);
 
   useEffect(() => {
@@ -398,10 +405,10 @@ function Preferences({
         </div>
       </Section>
 
-      <Section title="CV template" hint="Which layout this persona's applications render with.">
+      <Section title="Resume template" hint="Which layout this persona's applications render with.">
         <Controller
           control={control}
-          name="cv_template_name"
+          name="resume_template_name"
           render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger className="w-72">
@@ -424,36 +431,36 @@ function Preferences({
   );
 }
 
-/* -------------------------------------------------------------------- CV -- */
+/* ---------------------------------------------------------------- Resume -- */
 
-function CvTab({
+function ResumeTab({
   personaId,
   imported,
   onImported,
 }: {
   personaId: number;
-  imported: ImportedCvState | null;
-  onImported: (data: ExtractedCv, filename: string) => void;
+  imported: ImportedResumeState | null;
+  onImported: (data: ExtractedResume, filename: string) => void;
 }) {
-  const [versions, setVersions] = useState<CvVersionSummary[]>([]);
+  const [versions, setVersions] = useState<ResumeVersionSummary[]>([]);
   const [ready, setReady] = useState(false);
 
-  const form = useForm<CvForm>({
-    resolver: zodResolver(cvFormSchema),
-    defaultValues: { document: EMPTY_CV, note: "" },
+  const form = useForm<ResumeForm>({
+    resolver: zodResolver(resumeFormSchema),
+    defaultValues: { document: EMPTY_RESUME, note: "" },
   });
 
   const experience = useFieldArray({ control: form.control, name: "document.experience" });
   const skills = useFieldArray({ control: form.control, name: "document.skills" });
 
   useEffect(() => {
-    api.get<CvOut>(`/personas/${personaId}/cv`).then((out) => {
+    api.get<ResumeOut>(`/personas/${personaId}/resume`).then((out) => {
       if (!imported) {
-        form.reset({ document: out.document ?? EMPTY_CV, note: "" });
+        form.reset({ document: out.document ?? EMPTY_RESUME, note: "" });
       }
       setReady(true);
     });
-    api.get<CvVersionSummary[]>(`/personas/${personaId}/cv/versions`).then(setVersions);
+    api.get<ResumeVersionSummary[]>(`/personas/${personaId}/resume/versions`).then(setVersions);
   }, [personaId, form]);
 
   useEffect(() => {
@@ -466,8 +473,8 @@ function CvTab({
   }, [imported, form]);
 
   const submit = form.handleSubmit(async (values) => {
-    await api.put<CvOut>(`/personas/${personaId}/cv`, values);
-    setVersions(await api.get<CvVersionSummary[]>(`/personas/${personaId}/cv/versions`));
+    await api.put<ResumeOut>(`/personas/${personaId}/resume`, values);
+    setVersions(await api.get<ResumeVersionSummary[]>(`/personas/${personaId}/resume/versions`));
     form.reset({ document: values.document, note: "" });
     toast.success("Saved as a new version.");
   });
@@ -478,10 +485,10 @@ function CvTab({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <CvPdfUpload
+      <ResumePdfUpload
         onExtracted={onImported}
-        label="Import from existing CV (PDF)"
-        hint="Upload a PDF CV to extract its fields into this master CV. Review and edit anything before clicking Save version."
+        label="Import from existing resume (PDF)"
+        hint="Upload a PDF resume to extract its fields into this master resume. Review and edit anything before clicking Save version."
       />
 
       <Section title="About you">
@@ -800,7 +807,7 @@ function Screening({
 }: {
   persona: Persona;
   onSaved: (next: Persona) => void;
-  imported: ImportedCvState | null;
+  imported: ImportedResumeState | null;
 }) {
   const form = useForm<ScreeningForm>({
     resolver: zodResolver(screeningSchema),

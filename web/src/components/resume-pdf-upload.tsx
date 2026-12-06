@@ -4,15 +4,15 @@ import { useRef, useState } from "react";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import type { ExtractedCv } from "@/types";
+import type { ExtractedResume } from "@/types";
 
-export function CvPdfUpload({
+export function ResumePdfUpload({
   onExtracted,
   compact = false,
-  label = "Import existing CV (PDF)",
-  hint = "Upload a PDF CV to extract your details and pre-fill the fields. You can edit everything before saving.",
+  label = "Import existing resume (PDF)",
+  hint = "Upload a PDF resume to extract your details and pre-fill the fields. You can edit everything before saving.",
 }: {
-  onExtracted: (result: ExtractedCv, filename: string) => void;
+  onExtracted: (result: ExtractedResume, filename: string) => void;
   compact?: boolean;
   label?: string;
   hint?: string;
@@ -30,7 +30,7 @@ export function CvPdfUpload({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const result = await api.upload<ExtractedCv>("/personas/extract-cv", formData);
+      const result = await api.upload<ExtractedResume>("/personas/extract-resume", formData);
       setFileName(file.name);
       setUsedLlm(result.used_llm);
       onExtracted(result, file.name);
@@ -63,7 +63,7 @@ export function CvPdfUpload({
           onClick={() => inputRef.current?.click()}
         >
           {busy ? <Loader2 className="animate-spin" /> : <FileUp />}
-          {busy ? "Extracting CV…" : label}
+          {busy ? "Extracting resume…" : label}
         </Button>
         {error && <p className="text-xs text-destructive">{error}</p>}
       </div>

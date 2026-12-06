@@ -27,7 +27,7 @@ export type Persona = {
   current_title: string;
   current_salary_yearly: number | null;
   current_salary_hourly: number | null;
-  cv_template_name: string;
+  resume_template_name: string;
   auto_apply: boolean;
   auto_min_score: number;
   auto_daily_cap: number;
@@ -98,7 +98,7 @@ export type TailorRationale = {
 
 export type Prepared = {
   application: Application;
-  tailored_cv: CvDocument;
+  tailored_resume: ResumeDocument;
   rationale: TailorRationale;
   cover_letter: string | null;
   template: string;
@@ -150,9 +150,9 @@ export type Application = {
   id: number;
   persona_id: number;
   job_id: number;
-  cv_version_id: number | null;
-  cv_template_name: string;
-  cv_pdf_path: string | null;
+  resume_version_id: number | null;
+  resume_template_name: string;
+  resume_pdf_path: string | null;
   cover_letter: string | null;
   status: 'prepared' | 'submitted' | 'rejected' | 'interview' | 'offer';
   auto: boolean;
@@ -192,12 +192,12 @@ export type Board = {
   last_job_count: number | null;
 };
 
-export type CvTemplate = {
+export type ResumeTemplate = {
   name: string;
   label: string;
   description: string;
   entry: string;
-  cv_schema_version: number;
+  resume_schema_version: number;
   builtin: boolean;
   editable: boolean;
   removable: boolean;
@@ -208,15 +208,15 @@ export type CvTemplate = {
   modified_on_disk: boolean;
 };
 
-export type CvTemplateFile = {
+export type ResumeTemplateFile = {
   name: string;
   path: string;
   content: string;
   editable: boolean;
 };
 
-/** The CV document. One shape for the master CV and the tailored output. */
-export type CvDocument = {
+/** The resume document. One shape for the master resume and the tailored output. */
+export type ResumeDocument = {
   schema_version: number;
   basics: {
     name: string;
@@ -266,14 +266,14 @@ export type CvDocument = {
   order: string[];
 };
 
-export type CvOut = {
-  document: CvDocument;
+export type ResumeOut = {
+  document: ResumeDocument;
   version_id: number | null;
   created_at: string | null;
   note: string;
 };
 
-export type CvVersionSummary = {
+export type ResumeVersionSummary = {
   id: number;
   schema_version: number;
   note: string;
@@ -292,8 +292,8 @@ export type ExtractedPersonaHints = {
   languages: string[];
 };
 
-export type ExtractedCv = {
-  document: CvDocument;
+export type ExtractedResume = {
+  document: ResumeDocument;
   persona: ExtractedPersonaHints;
   used_llm: boolean;
 };

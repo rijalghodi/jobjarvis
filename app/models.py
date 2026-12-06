@@ -1,7 +1,7 @@
 """Database tables.
 
 The rule from the design: SQLite holds what you query, files hold what you open.
-So the master CV and generated PDFs are paths here, not blobs.
+So the master resume and generated PDFs are paths here, not blobs.
 """
 
 from datetime import UTC, datetime
@@ -83,7 +83,7 @@ class Persona(SQLModel, table=True):
 
     # Which template its applications render with by default. Free text: a
     # barista persona and an engineer persona want different layouts.
-    cv_template_name: str = "default"
+    resume_template_name: str = "default"
 
     # Auto mode. Off by default, per persona, never global.
     auto_apply: bool = False
@@ -93,7 +93,7 @@ class Persona(SQLModel, table=True):
 
     answers: List["Answer"] = Relationship(back_populates="persona")
     applications: List["Application"] = Relationship(back_populates="persona")
-    cv_versions: List["CvVersion"] = Relationship(back_populates="persona")
+    resume_versions: List["ResumeVersion"] = Relationship(back_populates="persona")
 
 
 class Job(SQLModel, table=True):
@@ -147,14 +147,14 @@ class Application(SQLModel, table=True):
     job_id: int = Field(foreign_key="job.id", index=True)
 
     # Provenance. The PDF alone records the output and loses the input: without
-    # these, editing your CV in March orphans the application you sent in January.
-    cv_version_id: int | None = Field(default=None, foreign_key="cvversion.id")
-    tailored_cv: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    # these, editing your resume in March orphans the application you sent in January.
+    resume_version_id: int | None = Field(default=None, foreign_key="resumeversion.id")
+    tailored_resume: dict = Field(default_factory=dict, sa_column=Column(JSON))
     tailor_rationale: dict = Field(default_factory=dict, sa_column=Column(JSON))
     # Free text, no foreign key: a template may be removed and this must still open.
-    cv_template_name: str = "default"
+    resume_template_name: str = "default"
 
-    cv_pdf_path: str | None = None
+    resume_pdf_path: str | None = None
     # A snapshot, not a reference: the answer bank may change, this must not.
     answers_sent: dict = Field(default_factory=dict, sa_column=Column(JSON))
     cover_letter: str | None = None
@@ -169,25 +169,25 @@ class Application(SQLModel, table=True):
     persona: Optional[Persona] = Relationship(back_populates="applications")
 
 
-class CvVersion(SQLModel, table=True):
-    """Append-only history of a persona's master CV. Never UPDATEd.
+class ResumeVersion(SQLModel, table=True):
+    """Append-only history of a persona's master resume. Never UPDATEd.
 
-    Saving the CV form inserts a row rather than overwriting one, so history
+    Saving the resume form inserts a row rather than overwriting one, so history
     accrues without anyone remembering to snapshot it. The newest row for a
-    persona is the current CV.
+    persona is the current resume.
     """
 
     id: int | None = Field(default=None, primary_key=True)
     persona_id: int = Field(foreign_key="persona.id", index=True)
 
-    # The CV document. See app/cv.py for the shape and DESIGN.md section 5.
+    # The resume document. See app/resume.py for the shape and DESIGN.md section 5.
     content: dict = Field(default_factory=dict, sa_column=Column(JSON))
     # The shape of `content`, not the position in history: that is `id`.
     schema_version: int = 1
     note: str = ""
     created_at: datetime = Field(default_factory=now)
 
-    persona: Optional[Persona] = Relationship(back_populates="cv_versions")
+    persona: Optional[Persona] = Relationship(back_populates="resume_versions")
 
 
 class Board(SQLModel, table=True):

@@ -1,4 +1,4 @@
-"""Personas: preferences, master CV, answer bank, auto-mode settings."""
+"""Personas: preferences, master resume, answer bank, auto-mode settings."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app import config, cv_extract
-from app import cv as cv_store
-from app.cv import CvDocument
-from app.cv_extract import ExtractedCv
+from app import config, resume_extract
+from app import resume as resume_store
 from app.db import get_session
-from app.models import Answer, Application, CvVersion, Persona
+from app.models import Answer, Application, Persona, ResumeVersion
+from app.resume import ResumeDocument
+from app.resume_extract import ExtractedResume
 
 router = APIRouter(prefix="/personas", tags=["personas"])
 
@@ -45,7 +45,7 @@ class PersonaIn(BaseModel):
     current_title: str = ""
     current_salary_yearly: int | None = None
     current_salary_hourly: int | None = None
-    cv_template_name: str = config.DEFAULT_TEMPLATE
+    resume_template_name: str = config.DEFAULT_TEMPLATE
     auto_apply: bool = False
     auto_min_score: int = 80
     auto_daily_cap: int = 10
@@ -57,15 +57,15 @@ class AnswerIn(BaseModel):
     answer: str
 
 
-class CvIn(BaseModel):
-    """A new version of the master CV. Saving inserts; it never overwrites."""
+class ResumeIn(BaseModel):
+    """A new version of the master resume. Saving inserts; it never overwrites."""
 
-    document: CvDocument
+    document: ResumeDocument
     note: str = ""
 
 
-class CvOut(BaseModel):
-    document: CvDocument
+class ResumeOut(BaseModel):
+    document: ResumeDocument
     version_id: int | None
     created_at: str | None
     note: str
@@ -105,15 +105,15 @@ def store(body: PersonaIn, session: Session = Depends(get_session)) -> Persona:
     return persona
 
 
-@router.post("/extract-cv")
-async def extract_cv(
+@router.post("/extract-resume")
+async def extract_resume(
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
-) -> ExtractedCv:
-    """Extract a structured master CV and persona hints from an uploaded PDF."""
+) -> ExtractedResume:
+    """Extract a structured master resume and persona hints from an uploaded PDF."""
     raw = await file.read()
     try:
-        return cv_extract.extract_cv(raw, session)
+        return resume_extract.extract_resume(raw, session)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
 
@@ -156,49 +156,53 @@ def destroy(persona_id: int, session: Session = Depends(get_session)) -> None:
 
     for answer in session.exec(select(Answer).where(Answer.persona_id == persona_id)).all():
         session.delete(answer)
-    for version in session.exec(select(CvVersion).where(CvVersion.persona_id == persona_id)).all():
+    for version in session.exec(
+        select(ResumeVersion).where(ResumeVersion.persona_id == persona_id)
+    ).all():
         session.delete(version)
 
     session.delete(persona)
     session.commit()
 
 
-# ------------------------------------------------------------- the master CV --
+# --------------------------------------------------------- the master resume --
 
 
-@router.get("/{persona_id}/cv")
-def show_cv(persona_id: int, session: Session = Depends(get_session)) -> CvOut:
-    """The current CV: the newest version, or an empty document."""
+@router.get("/{persona_id}/resume")
+def show_resume(persona_id: int, session: Session = Depends(get_session)) -> ResumeOut:
+    """The current resume: the newest version, or an empty document."""
     load(session, persona_id)
-    version = cv_store.current(session, persona_id)
+    version = resume_store.current(session, persona_id)
 
     if version is None:
-        return CvOut(document=CvDocument(), version_id=None, created_at=None, note="")
+        return ResumeOut(document=ResumeDocument(), version_id=None, created_at=None, note="")
 
-    return CvOut(
-        document=CvDocument.model_validate(version.content),
+    return ResumeOut(
+        document=ResumeDocument.model_validate(version.content),
         version_id=version.id,
         created_at=version.created_at.isoformat(),
         note=version.note,
     )
 
 
-@router.put("/{persona_id}/cv", status_code=201)
-def update_cv(persona_id: int, body: CvIn, session: Session = Depends(get_session)) -> CvOut:
+@router.put("/{persona_id}/resume", status_code=201)
+def update_resume(
+    persona_id: int, body: ResumeIn, session: Session = Depends(get_session)
+) -> ResumeOut:
     """Insert a new version. History accrues without anyone remembering to snapshot."""
     load(session, persona_id)
-    version = cv_store.save(session, persona_id, body.document, note=body.note)
+    version = resume_store.save(session, persona_id, body.document, note=body.note)
 
-    return CvOut(
-        document=CvDocument.model_validate(version.content),
+    return ResumeOut(
+        document=ResumeDocument.model_validate(version.content),
         version_id=version.id,
         created_at=version.created_at.isoformat(),
         note=version.note,
     )
 
 
-@router.get("/{persona_id}/cv/versions")
-def cv_versions(persona_id: int, session: Session = Depends(get_session)) -> list[VersionOut]:
+@router.get("/{persona_id}/resume/versions")
+def resume_versions(persona_id: int, session: Session = Depends(get_session)) -> list[VersionOut]:
     load(session, persona_id)
 
     return [
@@ -208,23 +212,23 @@ def cv_versions(persona_id: int, session: Session = Depends(get_session)) -> lis
             note=version.note,
             created_at=version.created_at.isoformat(),
         )
-        for version in cv_store.history(session, persona_id)
+        for version in resume_store.history(session, persona_id)
     ]
 
 
-@router.get("/{persona_id}/cv/versions/{version_id}")
-def cv_version(
+@router.get("/{persona_id}/resume/versions/{version_id}")
+def resume_version(
     persona_id: int, version_id: int, session: Session = Depends(get_session)
-) -> CvOut:
+) -> ResumeOut:
     """An older version, for comparison. Versions are never edited, only read."""
     load(session, persona_id)
-    version = session.get(CvVersion, version_id)
+    version = session.get(ResumeVersion, version_id)
 
     if version is None or version.persona_id != persona_id:
-        raise HTTPException(404, "No such CV version")
+        raise HTTPException(404, "No such resume version")
 
-    return CvOut(
-        document=CvDocument.model_validate(version.content),
+    return ResumeOut(
+        document=ResumeDocument.model_validate(version.content),
         version_id=version.id,
         created_at=version.created_at.isoformat(),
         note=version.note,

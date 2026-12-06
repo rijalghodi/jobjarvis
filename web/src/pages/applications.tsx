@@ -48,7 +48,7 @@ export function Applications() {
   return (
     <PageLayout
       title="Applications"
-      description="Every CV and cover letter you have had drafted, newest first."
+      description="Every resume and cover letter you have had drafted, newest first."
       actions={
         personas.length > 0 && (
           <Select
@@ -74,7 +74,7 @@ export function Applications() {
         <Skeleton className="h-40 w-full rounded-xl" />
       ) : page.items.length === 0 ? (
         <EmptyState title="No applications yet.">
-          Open a job and tailor a CV for it —{" "}
+          Open a job and tailor a resume for it —{" "}
           <Link className="underline" to="/jobs">
             browse jobs
           </Link>
@@ -94,7 +94,7 @@ export function Applications() {
                   <p className="truncate text-sm text-muted-foreground">
                     {row.company}
                     {row.persona_name && ` · as ${row.persona_name}`}
-                    {` · ${row.application.cv_template_name}`}
+                    {` · ${row.application.resume_template_name}`}
                   </p>
                 </div>
 
@@ -116,13 +116,13 @@ export function Applications() {
                   {new Date(row.application.created_at).toLocaleDateString()}
                 </time>
 
-                {row.application.cv_pdf_path && (
+                {row.application.resume_pdf_path && (
                   <a
-                    href={`/api/applications/${row.application.id}/cv.pdf`}
+                    href={`/api/applications/${row.application.id}/resume.pdf`}
                     download
                     className={buttonVariants({ variant: "outline", size: "sm" })}
                   >
-                    <FileDown /> CV
+                    <FileDown /> Resume
                   </a>
                 )}
                 {row.job_url && (

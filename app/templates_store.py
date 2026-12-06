@@ -1,4 +1,4 @@
-"""CV template bundles: the registry is the filesystem.
+"""Resume template bundles: the registry is the filesystem.
 
 One directory per template, named by the template. `default` ships with the app
 and is editable; everything else arrives as a ZIP, is immutable, and can only be
@@ -48,7 +48,7 @@ class TemplateInfo:
     label: str
     description: str
     entry: str
-    cv_schema_version: int
+    resume_schema_version: int
     builtin: bool
     files: list[str] = field(default_factory=list)
     bundle_sha256: str = ""
@@ -86,16 +86,16 @@ def ensure_default() -> None:
         return
 
     shutil.copytree(source, target)
-    log.info("installed default CV template at %s", target)
+    log.info("installed default resume template at %s", target)
 
 
 def names() -> list[str]:
-    if not config.CV_TEMPLATES_DIR.exists():
+    if not config.RESUME_TEMPLATES_DIR.exists():
         return []
 
     return sorted(
         path.name
-        for path in config.CV_TEMPLATES_DIR.iterdir()
+        for path in config.RESUME_TEMPLATES_DIR.iterdir()
         if path.is_dir() and (path / MANIFEST).exists()
     )
 
@@ -106,7 +106,7 @@ def bundle_path(name: str) -> Path:
         raise TemplateError(f"Invalid template name: {name!r}")
 
     path = config.template_dir(name)
-    if path.resolve().parent != config.CV_TEMPLATES_DIR.resolve():
+    if path.resolve().parent != config.RESUME_TEMPLATES_DIR.resolve():
         raise TemplateError(f"Invalid template name: {name!r}")
 
     return path
@@ -130,7 +130,7 @@ def info(name: str) -> TemplateInfo:
         label=manifest.get("label") or name,
         description=manifest.get("description", ""),
         entry=manifest.get("entry") or "main.tex",
-        cv_schema_version=int(manifest.get("cv_schema_version", 1)),
+        resume_schema_version=int(manifest.get("resume_schema_version", 1)),
         builtin=bool(manifest.get("builtin", False)),
         files=relative_files(path),
         bundle_sha256=bundle_hash(path),
@@ -255,7 +255,7 @@ def import_zip(name: str, data: bytes) -> TemplateInfo:
         raise TemplateError(f"A template called {name!r} already exists. Remove it first.")
 
     config.ensure_dirs()
-    staging = config.CV_TEMPLATES_DIR / f".importing-{name}"
+    staging = config.RESUME_TEMPLATES_DIR / f".importing-{name}"
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
 
@@ -361,7 +361,7 @@ def _check_manifest(path: Path, name: str) -> None:
     manifest["name"] = name
     manifest["builtin"] = False
     manifest.setdefault("label", name)
-    manifest.setdefault("cv_schema_version", 1)
+    manifest.setdefault("resume_schema_version", 1)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 

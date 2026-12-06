@@ -172,7 +172,7 @@ export function JobDetail() {
           ) : (
             <Button size="lg" onClick={tailor} disabled={working || !personaId}>
               {working ? <Loader2 className="animate-spin" /> : <Wand />}
-              {working ? "Writing…" : "Tailor CV and cover letter"}
+              {working ? "Writing…" : "Tailor resume and cover letter"}
             </Button>
           )}
 
@@ -274,8 +274,8 @@ function Result({ prepared }: { prepared: Prepared }) {
           </div>
         )}
 
-        {/* The PDF itself, in the page: a CV you have to download to check is a
-            CV you will not check. */}
+        {/* The PDF itself, in the page: a resume you have to download to check is a
+            resume you will not check. */}
         <object
           data={prepared.pdf_url}
           type="application/pdf"
@@ -344,8 +344,8 @@ function Problem({
 }) {
   // Two of the three refusals are fixed on another screen, so the message that
   // names the fix also links to it — otherwise the reader has to go hunting.
-  const fix = problem.message.includes("no CV yet")
-    ? { to: personaId ? `/personas/${personaId}` : "/personas", label: "Fill in the CV" }
+  const fix = problem.message.includes("no resume yet")
+    ? { to: personaId ? `/personas/${personaId}` : "/personas", label: "Fill in the resume" }
     : /api key|provider/i.test(problem.message)
       ? { to: "/settings?section=model", label: "Open model settings" }
       : null;

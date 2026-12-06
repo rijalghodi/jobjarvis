@@ -1,7 +1,7 @@
-"""Extract a master CV and persona hints from an uploaded PDF.
+"""Extract a master resume and persona hints from an uploaded PDF.
 
 Uses `pypdf` to read text from the PDF, then asks the configured LLM to
-structure it into `CvDocument` + persona hints. When no API key is configured
+structure it into `ResumeDocument` + persona hints. When no API key is configured
 yet (e.g. during first-run onboarding), falls back to deterministic Python
 parsing so the user still gets pre-filled, editable fields.
 """
@@ -15,36 +15,36 @@ import re
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from app.cv import (
+from app.llm import LlmError, provider_for
+from app.resume import (
     DEFAULT_ORDER,
     SCHEMA_VERSION,
     Basics,
-    CvDocument,
     Education,
     Experience,
     Language,
     Link,
     Project,
+    ResumeDocument,
     SkillGroup,
 )
-from app.llm import LlmError, provider_for
 
 log = logging.getLogger(__name__)
 
 MAX_PDF_BYTES = 15 * 1024 * 1024
-MAX_CV_TEXT = 24000
+MAX_RESUME_TEXT = 24000
 
 EXTRACT_SYSTEM = """\
-You extract structured CV data and job-hunt preferences from raw CV text.
+You extract structured resume data and job-hunt preferences from raw resume text.
 
 Rules you must follow:
-- Extract only facts present in the CV text. Never invent employers, roles, dates,
+- Extract only facts present in the resume text. Never invent employers, roles, dates,
   skills, contact details, or achievements.
 - Format dates as "YYYY-MM" when month is known, or "YYYY" if only the year is given.
   Use null for `end` when a role or degree is current / "Present".
 - Give every experience, education, and project entry a short kebab-case `id`
   (e.g. "stripe-senior-engineer", "mit-bsc-cs").
-- Keep experience bullets concise and faithful to the original CV.
+- Keep experience bullets concise and faithful to the original resume.
 - For `persona`:
   - `name`: a concise persona/hunt name based on the candidate's target role
     (e.g. "Senior Backend Engineer", "Product Designer"), NOT the person's own name.
@@ -52,13 +52,13 @@ Rules you must follow:
   - `seniority`: matching levels from ["Intern", "Junior", "Mid", "Senior", "Staff",
     "Lead", "Principal", "Manager"] when clearly indicated by their experience.
   - `locations`: city or country names mentioned as their location/preference.
-  - `include_keywords`: up to 8 key technical or domain terms from their CV.
-  - `phone`, `linkedin_url`, `current_title`, `languages`: extracted from the CV when present.
+  - `include_keywords`: up to 8 key technical or domain terms from their resume.
+  - `phone`, `linkedin_url`, `current_title`, `languages`: extracted from the resume when present.
 """
 
 
 class ExtractedPersonaHints(BaseModel):
-    """Persona preferences and screening fields inferred from the CV."""
+    """Persona preferences and screening fields inferred from the resume."""
 
     name: str = ""
     role_keywords: list[str] = Field(default_factory=list)
@@ -72,12 +72,12 @@ class ExtractedPersonaHints(BaseModel):
 
 
 class _LlmExtraction(BaseModel):
-    document: CvDocument
+    document: ResumeDocument
     persona: ExtractedPersonaHints
 
 
-class ExtractedCv(BaseModel):
-    document: CvDocument
+class ExtractedResume(BaseModel):
+    document: ResumeDocument
     persona: ExtractedPersonaHints
     used_llm: bool = False
 
@@ -113,8 +113,8 @@ def extract_text(pdf_bytes: bytes) -> str:
     return text
 
 
-def extract_cv(pdf_bytes: bytes, session: Session) -> ExtractedCv:
-    """Extract a `CvDocument` and persona hints from PDF bytes."""
+def extract_resume(pdf_bytes: bytes, session: Session) -> ExtractedResume:
+    """Extract a `ResumeDocument` and persona hints from PDF bytes."""
     text = extract_text(pdf_bytes)
 
     try:
@@ -126,17 +126,17 @@ def extract_cv(pdf_bytes: bytes, session: Session) -> ExtractedCv:
         result = provider.json(
             system=EXTRACT_SYSTEM,
             prompt=(
-                "Extract the structured CV document and persona hints from the following "
-                f"CV text:\n\n{text[:MAX_CV_TEXT]}"
+                "Extract the structured resume document and persona hints from the following "
+                f"resume text:\n\n{text[:MAX_RESUME_TEXT]}"
             ),
             schema=_LlmExtraction,
         )
     except LlmError as error:
-        log.warning("LLM CV extraction failed, falling back to heuristic parser: %s", error)
+        log.warning("LLM resume extraction failed, falling back to heuristic parser: %s", error)
         return _heuristic_extract(text)
 
     doc = _normalise_document(result.document)
-    return ExtractedCv(document=doc, persona=result.persona, used_llm=True)
+    return ExtractedResume(document=doc, persona=result.persona, used_llm=True)
 
 
 def _slug(value: str, fallback: str) -> str:
@@ -144,7 +144,7 @@ def _slug(value: str, fallback: str) -> str:
     return cleaned[:48] or fallback
 
 
-def _normalise_document(doc: CvDocument) -> CvDocument:
+def _normalise_document(doc: ResumeDocument) -> ResumeDocument:
     """Ensure required ids and defaults are filled in."""
     doc.schema_version = SCHEMA_VERSION
     if not doc.order:
@@ -377,7 +377,7 @@ def _parse_languages(lines: list[str]) -> list[Language]:
     return items
 
 
-def _heuristic_extract(text: str) -> ExtractedCv:
+def _heuristic_extract(text: str) -> ExtractedResume:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     header, sections = _split_sections(lines)
     header_text = "\n".join(header)
@@ -450,7 +450,7 @@ def _heuristic_extract(text: str) -> ExtractedCv:
     include_keywords = flat_skills[:8]
 
     doc = _normalise_document(
-        CvDocument(
+        ResumeDocument(
             basics=Basics(
                 name=person_name,
                 headline=headline,
@@ -480,4 +480,4 @@ def _heuristic_extract(text: str) -> ExtractedCv:
         languages=[lang.name for lang in languages if lang.name],
     )
 
-    return ExtractedCv(document=doc, persona=hints, used_llm=False)
+    return ExtractedResume(document=doc, persona=hints, used_llm=False)

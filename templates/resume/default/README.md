@@ -1,6 +1,6 @@
 # Template contract
 
-This bundle is a CV template. `template.json` names the entry file; the entry file
+This bundle is a resume template. `template.json` names the entry file; the entry file
 is filled by Jinja2 and compiled by Tectonic. Every other file is copied through
 verbatim.
 
@@ -8,13 +8,13 @@ verbatim.
 
 | Purpose | Write |
 |---|---|
-| A value | `\VAR{ cv.basics.name }` |
-| A block | `\BLOCK{ for role in cv.experience }` … `\BLOCK{ endfor }` |
+| A value | `\VAR{ resume.basics.name }` |
+| A block | `\BLOCK{ for role in resume.experience }` … `\BLOCK{ endfor }` |
 | A comment | `\#{ never reaches the PDF }` |
 
 ## In scope
 
-`cv`, `job`, `persona`, `today`. Nothing else, and an undefined name is a hard
+`resume`, `job`, `persona`, `today`. Nothing else, and an undefined name is a hard
 error, so a typo fails in the preview rather than rendering a silent blank.
 
 ## Rules worth knowing
@@ -41,7 +41,7 @@ immutable: remove and re-import to change one.
 
 Jinja resolves `thing.name` as an attribute before a dictionary key, so a field
 called `items`, `keys`, `values`, `get` or `copy` would hand your template a bound
-dictionary method instead of the data. The CV schema avoids all of them: a skills
+dictionary method instead of the data. The resume schema avoids all of them: a skills
 group exposes **`skills`**, and an extra section exposes **`entries`**.
 
 ## A LaTeX trap worth knowing

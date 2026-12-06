@@ -1,4 +1,4 @@
-"""Fill a template bundle with a CV document and compile it to PDF.
+"""Fill a template bundle with a resume document and compile it to PDF.
 
 Two halves, deliberately separate:
 
@@ -207,10 +207,10 @@ def render(bundle: Path, entry: str, context: dict) -> Rendered:
     return compile_pdf(bundle, entry, fill(bundle, entry, context))
 
 
-def context_for(cv: dict, *, job: dict | None = None, persona: dict | None = None) -> dict:
+def context_for(resume: dict, *, job: dict | None = None, persona: dict | None = None) -> dict:
     """The four names a template may use, and nothing else."""
     return {
-        "cv": cv,
+        "resume": resume,
         "job": job or {},
         "persona": persona or {},
         "today": dt.date.today().isoformat(),

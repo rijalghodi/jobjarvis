@@ -10,11 +10,11 @@ from pydantic import BaseModel
 from sqlmodel import Session, desc, func, select
 
 from app import apply, config, render, tailor, templates_store
-from app import cv as cv_store
-from app.cv import CvDocument
+from app import resume as resume_store
 from app.db import get_session
 from app.llm import LlmError, provider_for
 from app.models import Application, ApplicationStatus, Job, Persona, now
+from app.resume import ResumeDocument
 from app.templates_store import TemplateError
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -35,7 +35,7 @@ class PrepareIn(BaseModel):
 
 class PreparedOut(BaseModel):
     application: Application
-    tailored_cv: CvDocument
+    tailored_resume: ResumeDocument
     rationale: dict
     cover_letter: str | None
     template: str
@@ -112,7 +112,7 @@ def index(
 
 @router.post("/prepare")
 def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> PreparedOut:
-    """Tailor the CV, draft the letter, render the PDF, record all of it.
+    """Tailor the resume, draft the letter, render the PDF, record all of it.
 
     Nothing is sent anywhere: this produces something to review.
     """
@@ -124,14 +124,14 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
     if job is None:
         raise HTTPException(404, "No such job")
 
-    version = cv_store.current(session, persona.id or 0)
+    version = resume_store.current(session, persona.id or 0)
     if version is None:
         raise HTTPException(
             400,
-            f"{persona.name} has no CV yet. Fill one in on the persona screen first.",
+            f"{persona.name} has no resume yet. Fill one in on the persona screen first.",
         )
 
-    master = CvDocument.model_validate(version.content)
+    master = ResumeDocument.model_validate(version.content)
 
     try:
         provider = provider_for(session)
@@ -145,7 +145,7 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
     except LlmError as error:
         raise HTTPException(422, str(error)) from error
 
-    info, fell_back = templates_store.resolve(persona.cv_template_name)
+    info, fell_back = templates_store.resolve(persona.resume_template_name)
 
     context = render.context_for(
         tailored.model_dump(mode="json"),
@@ -175,10 +175,10 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
     application = Application(
         persona_id=persona.id or 0,
         job_id=job.id or 0,
-        cv_version_id=version.id,
-        tailored_cv=tailored.model_dump(mode="json"),
+        resume_version_id=version.id,
+        tailored_resume=tailored.model_dump(mode="json"),
         tailor_rationale=rationale,
-        cv_template_name=info.name,
+        resume_template_name=info.name,
         cover_letter=letter,
         status=ApplicationStatus.prepared,
         created_at=now(),
@@ -187,19 +187,19 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
     session.commit()
     session.refresh(application)
 
-    application.cv_pdf_path = str(_write_pdf(persona.slug, application, job, result.pdf))
+    application.resume_pdf_path = str(_write_pdf(persona.slug, application, job, result.pdf))
     session.add(application)
     session.commit()
     session.refresh(application)
 
     return PreparedOut(
         application=application,
-        tailored_cv=tailored,
+        tailored_resume=tailored,
         rationale=rationale,
         cover_letter=letter,
         template=info.name,
         template_fell_back=fell_back,
-        pdf_url=f"/api/applications/{application.id}/cv.pdf",
+        pdf_url=f"/api/applications/{application.id}/resume.pdf",
     )
 
 
@@ -231,16 +231,16 @@ def show(application_id: int, session: Session = Depends(get_session)) -> Applic
     return load(session, application_id)
 
 
-@router.get("/{application_id}/cv.pdf")
-def cv_pdf(application_id: int, session: Session = Depends(get_session)) -> Response:
+@router.get("/{application_id}/resume.pdf")
+def resume_pdf(application_id: int, session: Session = Depends(get_session)) -> Response:
     application = load(session, application_id)
 
-    if not application.cv_pdf_path:
+    if not application.resume_pdf_path:
         raise HTTPException(404, "No PDF was rendered for this application")
 
     from pathlib import Path
 
-    path = Path(application.cv_pdf_path)
+    path = Path(application.resume_pdf_path)
     if not path.exists():
         raise HTTPException(404, f"The PDF is missing from disk: {path}")
 

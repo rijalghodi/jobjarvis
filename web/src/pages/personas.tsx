@@ -43,7 +43,7 @@ export function Personas() {
   return (
     <PageLayout
       title="Personas"
-      description="One job hunt each: its own preferences, CV, answer bank and applications. Open one to edit it."
+      description="One job hunt each: its own preferences, resume, answer bank and applications. Open one to edit it."
       actions={
         <Link to="/onboarding" className={buttonVariants({ size: "lg" })}>
           <Plus /> New persona
@@ -131,7 +131,7 @@ function PersonaCard({
               <AlertDialogHeader>
                 <AlertDialogTitle>Remove {persona.name}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Its CV history and answer bank go with it. A persona that already has applications
+                  Its resume history and answer bank go with it. A persona that already has applications
                   cannot be removed at all.
                 </AlertDialogDescription>
               </AlertDialogHeader>

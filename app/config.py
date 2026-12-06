@@ -15,9 +15,9 @@ DATA_DIR = Path(os.environ.get("JOBJARVIS_DATA", ROOT / "data"))
 DB_PATH = DATA_DIR / "app.db"
 PERSONAS_DIR = DATA_DIR / "personas"
 
-# CV template bundles, one directory each. `default` is copied out of the repo on
+# Resume template bundles, one directory each. `default` is copied out of the repo on
 # first run so your edits survive an upgrade; see TEMPLATE_SOURCE below.
-CV_TEMPLATES_DIR = DATA_DIR / "templates" / "cv"
+RESUME_TEMPLATES_DIR = DATA_DIR / "templates" / "resume"
 DEFAULT_TEMPLATE = "default"
 
 def _template_source() -> Path:
@@ -30,11 +30,11 @@ def _template_source() -> Path:
     if override := os.environ.get("JOBJARVIS_TEMPLATE_SOURCE"):
         return Path(override)
 
-    for candidate in (ROOT / "templates" / "cv", Path.cwd() / "templates" / "cv"):
+    for candidate in (ROOT / "templates" / "resume", Path.cwd() / "templates" / "resume"):
         if candidate.exists():
             return candidate
 
-    return ROOT / "templates" / "cv"
+    return ROOT / "templates" / "resume"
 
 
 TEMPLATE_SOURCE = _template_source()
@@ -77,7 +77,7 @@ LLM_PROVIDER_ENV = os.environ.get("JOBJARVIS_LLM_PROVIDER")
 
 
 def ensure_dirs() -> None:
-    for directory in (DATA_DIR, PERSONAS_DIR, CV_TEMPLATES_DIR, TECTONIC_CACHE):
+    for directory in (DATA_DIR, PERSONAS_DIR, RESUME_TEMPLATES_DIR, TECTONIC_CACHE):
         directory.mkdir(parents=True, exist_ok=True)
 
 
@@ -90,4 +90,4 @@ def applications_dir(slug: str) -> Path:
 
 
 def template_dir(name: str) -> Path:
-    return CV_TEMPLATES_DIR / name
+    return RESUME_TEMPLATES_DIR / name

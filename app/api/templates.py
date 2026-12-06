@@ -1,4 +1,4 @@
-"""CV templates: list, edit the default, import a ZIP, preview a render."""
+"""Resume templates: list, edit the default, import a ZIP, preview a render."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, Upl
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from app import cv as cv_store
 from app import render, templates_store
+from app import resume as resume_store
 from app.db import get_session
 from app.models import Persona
 from app.templates_store import TemplateError
@@ -22,7 +22,7 @@ class TemplateOut(BaseModel):
     label: str
     description: str
     entry: str
-    cv_schema_version: int
+    resume_schema_version: int
     builtin: bool
     editable: bool
     removable: bool
@@ -49,7 +49,7 @@ def present(info: templates_store.TemplateInfo) -> TemplateOut:
         label=info.label,
         description=info.description,
         entry=info.entry,
-        cv_schema_version=info.cv_schema_version,
+        resume_schema_version=info.resume_schema_version,
         builtin=info.builtin,
         # Imported bundles are immutable: removable, never editable.
         editable=info.builtin,
@@ -124,12 +124,12 @@ def preview(
 ) -> Response:
     """Render the template to a PDF, so a broken edit is caught here.
 
-    Uses the persona's own CV when there is one, and a worked example otherwise,
+    Uses the persona's own resume when there is one, and a worked example otherwise,
     so the preview works before you have entered anything.
     """
     info = guard(lambda: templates_store.info(name))
 
-    document = cv_store.sample()
+    document = resume_store.sample()
     persona_context: dict = {"name": "Sample Persona", "slug": "sample", "headline": ""}
 
     if persona_id is not None:
@@ -137,9 +137,9 @@ def preview(
         if persona is None:
             raise HTTPException(404, "No such persona")
 
-        stored = cv_store.current(session, persona_id)
+        stored = resume_store.current(session, persona_id)
         if stored is not None:
-            document = cv_store.document(session, persona_id)
+            document = resume_store.document(session, persona_id)
         persona_context = {"name": persona.name, "slug": persona.slug, "headline": ""}
 
     context = render.context_for(

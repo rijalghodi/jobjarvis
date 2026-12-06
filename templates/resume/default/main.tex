@@ -1,8 +1,8 @@
-% Default CV template. This is the entry file, so it is filled by Jinja2.
+% Default resume template. This is the entry file, so it is filled by Jinja2.
 %
 % The contract is in README.md, next to this file. Two things to remember:
 %
-%   * In scope: cv, job, persona, today. An undefined name is a hard error.
+%   * In scope: resume, job, persona, today. An undefined name is a hard error.
 %   * A LaTeX "%" comment is NOT a Jinja comment. Jinja substitutes inside it,
 %     so never write a delimiter in one, even as documentation. Use the Jinja
 %     comment form instead, which never reaches the PDF.
@@ -13,30 +13,30 @@
 \begin{document}
 
 \#{ ---------------------------------------------------------------- header }
-{\LARGE\bfseries \VAR{ cv.basics.name }}\par
-\BLOCK{ if cv.basics.headline }
-\vspace{1pt}{\large \VAR{ cv.basics.headline }}\par
+{\LARGE\bfseries \VAR{ resume.basics.name }}\par
+\BLOCK{ if resume.basics.headline }
+\vspace{1pt}{\large \VAR{ resume.basics.headline }}\par
 \BLOCK{ endif }
 \vspace{4pt}
 {\small\color{muted}
-\BLOCK{ if cv.basics.location }\VAR{ cv.basics.location }\contactsep{}\BLOCK{ endif }
-\BLOCK{ if cv.basics.email }\href{mailto:\VAR{ cv.basics.email }}{\VAR{ cv.basics.email }}\contactsep{}\BLOCK{ endif }
-\BLOCK{ if cv.basics.phone }\VAR{ cv.basics.phone }\BLOCK{ endif }
-\BLOCK{ for link in cv.basics.links }\contactsep{}\href{\VAR{ link.url }}{\VAR{ link.label }}\BLOCK{ endfor }
+\BLOCK{ if resume.basics.location }\VAR{ resume.basics.location }\contactsep{}\BLOCK{ endif }
+\BLOCK{ if resume.basics.email }\href{mailto:\VAR{ resume.basics.email }}{\VAR{ resume.basics.email }}\contactsep{}\BLOCK{ endif }
+\BLOCK{ if resume.basics.phone }\VAR{ resume.basics.phone }\BLOCK{ endif }
+\BLOCK{ for link in resume.basics.links }\contactsep{}\href{\VAR{ link.url }}{\VAR{ link.label }}\BLOCK{ endfor }
 }\par
 \vspace{2pt}
 
-\#{ ------------------------------------------------- sections, in cv.order }
-\BLOCK{ for part in cv.order }
+\#{ ------------------------------------------------- sections, in resume.order }
+\BLOCK{ for part in resume.order }
 
-\BLOCK{ if part == "summary" and cv.summary }
+\BLOCK{ if part == "summary" and resume.summary }
 \section*{Summary}
-\VAR{ cv.summary }
+\VAR{ resume.summary }
 \BLOCK{ endif }
 
-\BLOCK{ if part == "experience" and cv.experience }
+\BLOCK{ if part == "experience" and resume.experience }
 \section*{Experience}
-\BLOCK{ for role in cv.experience }
+\BLOCK{ for role in resume.experience }
 \entry{\VAR{ role.role }}{\VAR{ role.organisation }}{\VAR{ role.start }--\VAR{ role.end or "present" }}{\VAR{ role.location }}
 \BLOCK{ if role.bullets }
 \begin{points}
@@ -49,25 +49,25 @@
 \BLOCK{ endfor }
 \BLOCK{ endif }
 
-\BLOCK{ if part == "skills" and cv.skills }
+\BLOCK{ if part == "skills" and resume.skills }
 \section*{Skills}
-\BLOCK{ for group in cv.skills }
+\BLOCK{ for group in resume.skills }
 \textbf{\VAR{ group.group }}: \VAR{ group.skills|join(", ") }\par
 \BLOCK{ endfor }
 \BLOCK{ endif }
 
-\BLOCK{ if part == "education" and cv.education }
+\BLOCK{ if part == "education" and resume.education }
 \section*{Education}
-\BLOCK{ for school in cv.education }
+\BLOCK{ for school in resume.education }
 \entry{\VAR{ school.qualification }}{\VAR{ school.institution }}{\VAR{ school.start }--\VAR{ school.end or "present" }}{\VAR{ school.location }}
 \BLOCK{ if school.notes }\VAR{ school.notes }\par\BLOCK{ endif }
 \vspace{3pt}
 \BLOCK{ endfor }
 \BLOCK{ endif }
 
-\BLOCK{ if part == "projects" and cv.projects }
+\BLOCK{ if part == "projects" and resume.projects }
 \section*{Projects}
-\BLOCK{ for project in cv.projects }
+\BLOCK{ for project in resume.projects }
 \textbf{\VAR{ project.name }}\BLOCK{ if project.url } \textemdash\ \href{\VAR{ project.url }}{\small \VAR{ project.url }}\BLOCK{ endif }\par
 \BLOCK{ if project.summary }\VAR{ project.summary }\par\BLOCK{ endif }
 \BLOCK{ if project.bullets }
@@ -81,25 +81,25 @@
 \BLOCK{ endfor }
 \BLOCK{ endif }
 
-\BLOCK{ if part == "certifications" and cv.certifications }
+\BLOCK{ if part == "certifications" and resume.certifications }
 \section*{Certifications}
 \begin{points}
-\BLOCK{ for item in cv.certifications }
+\BLOCK{ for item in resume.certifications }
   \item \VAR{ item.name }\BLOCK{ if item.issuer } \textemdash\ \VAR{ item.issuer }\BLOCK{ endif }\BLOCK{ if item.date } (\VAR{ item.date })\BLOCK{ endif }
 \BLOCK{ endfor }
 \end{points}
 \BLOCK{ endif }
 
-\BLOCK{ if part == "languages" and cv.languages }
+\BLOCK{ if part == "languages" and resume.languages }
 \section*{Languages}
-\BLOCK{ for language in cv.languages }\VAR{ language.name }\BLOCK{ if language.level } (\VAR{ language.level })\BLOCK{ endif }\BLOCK{ if not loop.last }\contactsep{}\BLOCK{ endif }\BLOCK{ endfor }
+\BLOCK{ for language in resume.languages }\VAR{ language.name }\BLOCK{ if language.level } (\VAR{ language.level })\BLOCK{ endif }\BLOCK{ if not loop.last }\contactsep{}\BLOCK{ endif }\BLOCK{ endfor }
 \par
 \BLOCK{ endif }
 
 \BLOCK{ endfor }
 
 \#{ ------------------------------------------------------- extra sections }
-\BLOCK{ for section in cv.extra_sections }
+\BLOCK{ for section in resume.extra_sections }
 \section*{\VAR{ section.title }}
 \BLOCK{ for item in section.entries }
 \BLOCK{ if item.heading }\textbf{\VAR{ item.heading }}\par\BLOCK{ endif }

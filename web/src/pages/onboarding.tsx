@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
-import { CvPdfUpload } from "@/components/cv-pdf-upload";
+import { ResumePdfUpload } from "@/components/resume-pdf-upload";
 import { MoneyField } from "@/components/money-field";
 import { Notice } from "@/components/notice";
 import { TagInput } from "@/components/tag-input";
@@ -26,10 +26,17 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { usePersonas } from "@/hooks/use-persona";
 import { api } from "@/lib/api";
-import { EMPTY_CV } from "@/lib/cv-schema";
+import { EMPTY_RESUME } from "@/lib/resume-schema";
 import { BLANK_PERSONA, personaSchema, type PersonaForm } from "@/lib/persona-schema";
 import { cn } from "@/lib/utils";
-import type { Board, CvDocument, ExtractedCv, ExtractedPersonaHints, Persona, Settings } from "@/types";
+import type {
+  Board,
+  ExtractedPersonaHints,
+  ExtractedResume,
+  Persona,
+  ResumeDocument,
+  Settings,
+} from "@/types";
 
 const SENIORITY = ["Intern", "Junior", "Mid", "Senior", "Staff", "Lead", "Principal", "Manager"];
 
@@ -74,9 +81,9 @@ export function Onboarding() {
 
   const [step, setStep] = useState(0);
   const [failure, setFailure] = useState("");
-  const [masterCv, setMasterCv] = useState<CvDocument | null>(null);
-  const [cvFileName, setCvFileName] = useState("");
-  const [cvHints, setCvHints] = useState<ExtractedPersonaHints | null>(null);
+  const [masterResume, setMasterResume] = useState<ResumeDocument | null>(null);
+  const [resumeFileName, setResumeFileName] = useState("");
+  const [resumeHints, setResumeHints] = useState<ExtractedPersonaHints | null>(null);
 
   const form = useForm<PersonaForm>({
     resolver: zodResolver(personaSchema),
@@ -84,10 +91,10 @@ export function Onboarding() {
     mode: "onChange",
   });
 
-  function handleCvExtracted(result: ExtractedCv, filename: string) {
-    setMasterCv(result.document);
-    setCvFileName(filename);
-    setCvHints(result.persona);
+  function handleResumeExtracted(result: ExtractedResume, filename: string) {
+    setMasterResume(result.document);
+    setResumeFileName(filename);
+    setResumeHints(result.persona);
 
     const { persona: hints } = result;
     if (hints.name) form.setValue("name", hints.name, { shouldValidate: true });
@@ -100,7 +107,7 @@ export function Onboarding() {
       form.setValue("include_keywords", hints.include_keywords);
     }
 
-    toast.success("CV extracted — fields pre-filled. You can edit any step.");
+    toast.success("Resume extracted — fields pre-filled. You can edit any step.");
   }
 
   // Cloning copies the preferences and marks the name, because a clone that
@@ -127,9 +134,9 @@ export function Onboarding() {
 
   const first = personas.length === 0;
   const steps = buildSteps(form, first, {
-    masterCv,
-    setMasterCv,
-    onCvExtracted: handleCvExtracted,
+    masterResume,
+    setMasterResume,
+    onResumeExtracted: handleResumeExtracted,
   });
   const current = steps[step]!;
   const last = step === steps.length - 1;
@@ -146,19 +153,19 @@ export function Onboarding() {
         ...values,
         name: values.name.trim(),
         currency: values.currency.trim() || "USD",
-        ...(cvHints
+        ...(resumeHints
           ? {
-              phone: cvHints.phone,
-              linkedin_url: cvHints.linkedin_url,
-              current_title: cvHints.current_title,
-              languages: cvHints.languages,
+              phone: resumeHints.phone,
+              linkedin_url: resumeHints.linkedin_url,
+              current_title: resumeHints.current_title,
+              languages: resumeHints.languages,
             }
           : {}),
       });
-      if (masterCv && persona.id) {
-        await api.put(`/personas/${persona.id}/cv`, {
-          document: masterCv,
-          note: cvFileName ? `Imported from ${cvFileName}` : "Imported during onboarding",
+      if (masterResume && persona.id) {
+        await api.put(`/personas/${persona.id}/resume`, {
+          document: masterResume,
+          note: resumeFileName ? `Imported from ${resumeFileName}` : "Imported during onboarding",
         });
       }
       await refresh();
@@ -242,10 +249,10 @@ export function Onboarding() {
 function buildSteps(
   form: UseFormReturn<PersonaForm>,
   first: boolean,
-  cv: {
-    masterCv: CvDocument | null;
-    setMasterCv: (next: CvDocument | null) => void;
-    onCvExtracted: (result: ExtractedCv, filename: string) => void;
+  resume: {
+    masterResume: ResumeDocument | null;
+    setMasterResume: (next: ResumeDocument | null) => void;
+    onResumeExtracted: (result: ExtractedResume, filename: string) => void;
   },
 ): Step[] {
   const { control, formState } = form;
@@ -254,15 +261,15 @@ function buildSteps(
     {
       title: first ? "Welcome to JobJarvis" : "New persona",
       lead: first
-        ? "This app collects jobs from company job boards, scores them against what you want, and tailors a CV for the ones you pick. First, who are you applying as?"
-        : "A persona is one job hunt: its own preferences, CV and answer bank.",
+        ? "This app collects jobs from company job boards, scores them against what you want, and tailors a resume for the ones you pick. First, who are you applying as?"
+        : "A persona is one job hunt: its own preferences, resume and answer bank.",
       fields: ["name"],
       body: (
         <div className="space-y-4">
-          <CvPdfUpload
-            onExtracted={cv.onCvExtracted}
-            label="Start from an existing CV (PDF) — optional"
-            hint="Upload your CV to auto-fill persona fields and store it as this persona's master CV. You can edit everything."
+          <ResumePdfUpload
+            onExtracted={resume.onResumeExtracted}
+            label="Start from an existing resume (PDF) — optional"
+            hint="Upload your resume to auto-fill persona fields and store it as this persona's master resume. You can edit everything."
           />
 
           <div className="space-y-3">
@@ -276,7 +283,7 @@ function buildSteps(
             <FieldError message={formState.errors.name?.message} />
             <p className="text-sm text-muted-foreground">
               Name it after the hunt, not after yourself — you might run <em>Software Engineer</em>{" "}
-              and <em>Barista</em> side by side, each with its own CV.
+              and <em>Barista</em> side by side, each with its own resume.
             </p>
           </div>
         </div>
@@ -406,14 +413,14 @@ function buildSteps(
       ),
     },
     {
-      title: "Master CV",
-      lead: "Saved as this persona's master CV. Upload a PDF to extract it, or edit any extracted fields below.",
+      title: "Master resume",
+      lead: "Saved as this persona's master resume. Upload a PDF to extract it, or edit any extracted fields below.",
       optional: true,
       body: (
-        <OnboardingCvStep
-          value={cv.masterCv}
-          onChange={cv.setMasterCv}
-          onExtracted={cv.onCvExtracted}
+        <OnboardingResumeStep
+          value={resume.masterResume}
+          onChange={resume.setMasterResume}
+          onExtracted={resume.onResumeExtracted}
         />
       ),
     },
@@ -438,33 +445,33 @@ function FieldError({ message }: { message?: string }) {
   return <p className="text-sm text-destructive">{message}</p>;
 }
 
-/* ----------------------------------------------------------- master cv step -- */
+/* ------------------------------------------------------- master resume step -- */
 
-function OnboardingCvStep({
+function OnboardingResumeStep({
   value,
   onChange,
   onExtracted,
 }: {
-  value: CvDocument | null;
-  onChange: (next: CvDocument | null) => void;
-  onExtracted: (result: ExtractedCv, filename: string) => void;
+  value: ResumeDocument | null;
+  onChange: (next: ResumeDocument | null) => void;
+  onExtracted: (result: ExtractedResume, filename: string) => void;
 }) {
-  const doc = value ?? EMPTY_CV;
+  const doc = value ?? EMPTY_RESUME;
 
-  function update(patch: Partial<CvDocument>) {
+  function update(patch: Partial<ResumeDocument>) {
     onChange({ ...doc, ...patch });
   }
 
-  function updateBasics(field: keyof CvDocument["basics"], next: string) {
+  function updateBasics(field: keyof ResumeDocument["basics"], next: string) {
     update({ basics: { ...doc.basics, [field]: next } });
   }
 
   return (
     <div className="space-y-5">
-      <CvPdfUpload
+      <ResumePdfUpload
         onExtracted={onExtracted}
-        label="Extract from PDF CV"
-        hint="Upload a PDF CV to populate the master CV below. You can still edit every field."
+        label="Extract from PDF resume"
+        hint="Upload a PDF resume to populate the master resume below. You can still edit every field."
       />
 
       {value && (
@@ -788,7 +795,7 @@ function ApiKeyStep() {
           away.
         </p>
         <p className="mt-3">
-          A key is needed only for the two writing jobs: <strong>tailoring your CV</strong> to a
+          A key is needed only for the two writing jobs: <strong>tailoring your resume</strong> to a
           posting and <strong>drafting a cover letter</strong>. You pay the provider directly for
           what you use; there is no JobJarvis account.
         </p>

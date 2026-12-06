@@ -1,6 +1,6 @@
 """One interface, two providers.
 
-The provider is a setting, not a dependency: tailoring a CV is a well-specified
+The provider is a setting, not a dependency: tailoring a resume is a well-specified
 transformation, and which model performs it should be a dropdown rather than a
 rewrite. Both adapters return *validated Pydantic objects*, never raw text, so a
 malformed answer fails here instead of halfway through a LaTeX render.

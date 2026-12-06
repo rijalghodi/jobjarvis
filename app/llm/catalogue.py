@@ -1,7 +1,7 @@
 """What models the account can actually use, asked of the provider.
 
 Model ids move faster than any list that could be shipped here, and a typo in a
-model id fails at the worst moment — halfway through tailoring a CV. Both
+model id fails at the worst moment — halfway through tailoring a resume. Both
 providers publish the account's own list, so the setting is a menu rather than a
 free-text field.
 """

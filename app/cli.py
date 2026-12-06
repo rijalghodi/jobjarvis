@@ -30,7 +30,7 @@ def scrape() -> None:
 
 @cli.command()
 def init() -> None:
-    """Create the data directory, database and default CV template."""
+    """Create the data directory, database and default resume template."""
     init_db()
     typer.echo("ready")
 
@@ -76,16 +76,16 @@ def render(
     template: str = typer.Argument("default", help="Template bundle name."),
     out: str = typer.Option("preview.pdf", "--out", help="Where to write the PDF."),
 ) -> None:
-    """Render a template against the sample CV. The fastest way to check a template."""
+    """Render a template against the sample resume. The fastest way to check a template."""
     from pathlib import Path
 
-    from app import cv as cv_store
     from app import render as renderer
+    from app import resume as resume_store
     from app import templates_store
 
     init_db()
     info = templates_store.info(template)
-    context = renderer.context_for(cv_store.sample().model_dump(mode="json"))
+    context = renderer.context_for(resume_store.sample().model_dump(mode="json"))
 
     try:
         result = renderer.render(templates_store.bundle_path(template), info.entry, context)

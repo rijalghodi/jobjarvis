@@ -23,13 +23,13 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import type { Board, CvTemplate, ModelChoice, ProviderName, ScrapeRun, Settings } from "@/types";
+import type { Board, ModelChoice, ProviderName, ResumeTemplate, ScrapeRun, Settings } from "@/types";
 
 const SECTIONS = [
   { id: "general", label: "General", icon: Clock },
   { id: "model", label: "Model provider", icon: Bot },
   { id: "boards", label: "Boards", icon: Building2 },
-  { id: "templates", label: "CV templates", icon: FileCode2 },
+  { id: "templates", label: "Resume templates", icon: FileCode2 },
   { id: "activity", label: "Activity", icon: RefreshCw },
 ] as const;
 
@@ -231,7 +231,7 @@ function Providers({ settings, save }: { settings: Settings; save: Save }) {
     <>
       <Panel
         title="Active provider"
-        hint="Collecting and scoring jobs needs no key. Tailoring a CV and drafting a cover letter do."
+        hint="Collecting and scoring jobs needs no key. Tailoring a resume and drafting a cover letter do."
       >
         {settings.provider_from_env ? (
           <Notice>
@@ -493,12 +493,12 @@ function Boards() {
 /* --------------------------------------------------------------- templates -- */
 
 function Templates() {
-  const [templates, setTemplates] = useState<CvTemplate[]>([]);
+  const [templates, setTemplates] = useState<ResumeTemplate[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const load = () => api.get<CvTemplate[]>("/templates").then(setTemplates);
+  const load = () => api.get<ResumeTemplate[]>("/templates").then(setTemplates);
   useEffect(() => {
     load();
   }, []);
@@ -526,7 +526,7 @@ function Templates() {
   }
 
   return (
-    <Panel title="CV templates">
+    <Panel title="Resume templates">
       <ul className="divide-y divide-border">
         {templates.map((template) => (
           <li key={template.name} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
@@ -577,7 +577,7 @@ function Templates() {
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <Input
           className="w-56"
-          placeholder="Name it, e.g. my-barista-cv"
+          placeholder="Name it, e.g. my-barista-resume"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />

@@ -3,7 +3,7 @@
 Both Greenhouse and Lever expose an application endpoint, and **both require a
 per-board credential to post to it** — the public read APIs this app uses need no
 key, but submitting does. Until a board key exists there is no honest one-click
-apply, so the UI offers to tailor the CV and sends you to the real posting rather
+apply, so the UI offers to tailor the resume and sends you to the real posting rather
 than pretending.
 
 This is the single place that decides, so adding board credentials later changes
@@ -35,7 +35,7 @@ def capability(job: Job) -> Capability:
         reason=(
             f"{job.source.value.title()} needs a per-board API key to accept an "
             "application. Reading its jobs is public; submitting is not. Tailor your "
-            "CV here, then apply on the posting itself."
+            "resume here, then apply on the posting itself."
         ),
         docs=DOCS.get(job.source),
     )
