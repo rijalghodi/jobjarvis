@@ -14,15 +14,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { usePersonas } from "@/hooks/use-persona";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { usePersonas } from "@/api/personas";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import type { ApplicationPage } from "@/types";
 
 const PER_PAGE = 25;
 
-const STATUS: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
+const STATUS: Record<
+  string,
+  "default" | "secondary" | "outline" | "destructive"
+> = {
   prepared: "secondary",
   submitted: "default",
   interview: "default",
@@ -31,7 +38,7 @@ const STATUS: Record<string, "default" | "secondary" | "outline" | "destructive"
 };
 
 export function Applications() {
-  const { personas } = usePersonas();
+  const { data: personas = [] } = usePersonas();
   const [page, setPage] = useState<ApplicationPage | null>(null);
   const [offset, setOffset] = useState(0);
   const [personaId, setPersonaId] = useState<number | null>(null);
@@ -41,7 +48,9 @@ export function Applications() {
   useEffect(() => {
     const scope = personaId !== null ? `persona_id=${personaId}&` : "";
     api
-      .get<ApplicationPage>(`/applications?${scope}limit=${PER_PAGE}&offset=${offset}`)
+      .get<ApplicationPage>(
+        `/applications?${scope}limit=${PER_PAGE}&offset=${offset}`,
+      )
       .then(setPage);
   }, [offset, personaId]);
 
@@ -53,7 +62,9 @@ export function Applications() {
         personas.length > 0 && (
           <Select
             value={personaId === null ? "all" : String(personaId)}
-            onValueChange={(next) => setPersonaId(next === "all" ? null : Number(next))}
+            onValueChange={(next) =>
+              setPersonaId(next === "all" ? null : Number(next))
+            }
           >
             <SelectTrigger className="w-48" aria-label="Filter by persona">
               <SelectValue placeholder="All personas" />
@@ -84,7 +95,10 @@ export function Applications() {
         <>
           <ul className="divide-y divide-border overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
             {page.items.map((row) => (
-              <li key={row.application.id} className="flex flex-wrap items-center gap-3 p-4">
+              <li
+                key={row.application.id}
+                className="flex flex-wrap items-center gap-3 p-4"
+              >
                 <Badge variant={STATUS[row.application.status] ?? "secondary"}>
                   {row.application.status}
                 </Badge>
@@ -120,7 +134,10 @@ export function Applications() {
                   <a
                     href={`/api/applications/${row.application.id}/resume.pdf`}
                     download
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
                   >
                     <FileDown /> Resume
                   </a>
@@ -130,7 +147,10 @@ export function Applications() {
                     href={row.job_url}
                     target="_blank"
                     rel="noreferrer"
-                    className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                    className={buttonVariants({
+                      variant: "ghost",
+                      size: "icon-sm",
+                    })}
                     aria-label="Open the original posting"
                   >
                     <ExternalLink />

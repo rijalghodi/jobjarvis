@@ -1,11 +1,21 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ExternalLink,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm, type UseFormReturn } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useCreatePersona, usePersonas } from "@/api/personas";
+import { useUpdatePersonaResume } from "@/api/resumes";
 import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
 import { ResumePdfUpload } from "@/components/resume-pdf-upload";
 import { MoneyField } from "@/components/money-field";
@@ -24,45 +34,25 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { usePersonas } from "@/hooks/use-persona";
 import { api } from "@/lib/api";
 import { EMPTY_RESUME } from "@/lib/resume-schema";
-import { BLANK_PERSONA, personaSchema, type PersonaForm } from "@/lib/persona-schema";
+import {
+  BLANK_PERSONA,
+  JOB_TYPES,
+  LOCATION_SUGGESTIONS,
+  personaSchema,
+  ROLE_SUGGESTIONS,
+  SENIORITY_OPTIONS,
+  type PersonaForm,
+} from "@/lib/persona-schema";
 import { cn } from "@/lib/utils";
 import type {
   Board,
   ExtractedPersonaHints,
   ExtractedResume,
-  Persona,
   ResumeDocument,
   Settings,
 } from "@/types";
-
-const SENIORITY = ["Intern", "Junior", "Mid", "Senior", "Staff", "Lead", "Principal", "Manager"];
-
-const JOB_TYPES = [
-  { value: "Full-time", label: "Full-time", hint: "Permanent employment" },
-  { value: "Contract", label: "Contract", hint: "Fixed term" },
-  { value: "Freelance", label: "Freelance", hint: "Project work" },
-  { value: "Part-time", label: "Part-time", hint: "Reduced hours" },
-  { value: "Internship", label: "Internship", hint: "Early career" },
-  { value: "Temporary", label: "Temporary", hint: "Short term" },
-];
-
-const ROLE_SUGGESTIONS = [
-  "engineer",
-  "developer",
-  "designer",
-  "product manager",
-  "data analyst",
-  "barista",
-  "marketing",
-  "support",
-  "operations",
-  "writer",
-];
-
-const LOCATIONS = ["Remote", "Singapore", "Jakarta", "London", "Berlin", "United States"];
 
 type Step = {
   title: string;
@@ -75,7 +65,9 @@ type Step = {
 
 export function Onboarding() {
   const navigate = useNavigate();
-  const { personas, refresh } = usePersonas();
+  const { data: personas = [] } = usePersonas();
+  const createPersona = useCreatePersona();
+  const updateResume = useUpdatePersonaResume();
   const [params] = useSearchParams();
   const cloneFrom = params.get("clone");
 
@@ -83,7 +75,9 @@ export function Onboarding() {
   const [failure, setFailure] = useState("");
   const [masterResume, setMasterResume] = useState<ResumeDocument | null>(null);
   const [resumeFileName, setResumeFileName] = useState("");
-  const [resumeHints, setResumeHints] = useState<ExtractedPersonaHints | null>(null);
+  const [resumeHints, setResumeHints] = useState<ExtractedPersonaHints | null>(
+    null,
+  );
 
   const form = useForm<PersonaForm>({
     resolver: zodResolver(personaSchema),
@@ -99,7 +93,9 @@ export function Onboarding() {
     const { persona: hints } = result;
     if (hints.name) form.setValue("name", hints.name, { shouldValidate: true });
     if (hints.role_keywords.length > 0) {
-      form.setValue("role_keywords", hints.role_keywords, { shouldValidate: true });
+      form.setValue("role_keywords", hints.role_keywords, {
+        shouldValidate: true,
+      });
     }
     if (hints.seniority.length > 0) form.setValue("seniority", hints.seniority);
     if (hints.locations.length > 0) form.setValue("locations", hints.locations);
@@ -107,7 +103,9 @@ export function Onboarding() {
       form.setValue("include_keywords", hints.include_keywords);
     }
 
-    toast.success("Resume extracted — fields pre-filled. You can edit any step.");
+    toast.success(
+      "Resume extracted — fields pre-filled. You can edit any step.",
+    );
   }
 
   // Cloning copies the preferences and marks the name, because a clone that
@@ -149,7 +147,7 @@ export function Onboarding() {
   const submit = form.handleSubmit(async (values) => {
     setFailure("");
     try {
-      const persona = await api.post<Persona>("/personas", {
+      const persona = await createPersona.mutateAsync({
         ...values,
         name: values.name.trim(),
         currency: values.currency.trim() || "USD",
@@ -163,15 +161,23 @@ export function Onboarding() {
           : {}),
       });
       if (masterResume && persona.id) {
-        await api.put(`/personas/${persona.id}/resume`, {
-          document: masterResume,
-          note: resumeFileName ? `Imported from ${resumeFileName}` : "Imported during onboarding",
+        await updateResume.mutateAsync({
+          id: persona.id,
+          data: {
+            document: masterResume,
+            note: resumeFileName
+              ? `Imported from ${resumeFileName}`
+              : "Imported during onboarding",
+          },
         });
       }
-      await refresh();
       navigate("/jobs");
     } catch (problem) {
-      setFailure(problem instanceof Error ? problem.message : "Could not save the persona.");
+      setFailure(
+        problem instanceof Error
+          ? problem.message
+          : "Could not save the persona.",
+      );
     }
   });
 
@@ -184,7 +190,11 @@ export function Onboarding() {
             aria-current={index === step ? "step" : undefined}
             className={cn(
               "h-1 flex-1 rounded-full transition",
-              index < step ? "bg-primary" : index === step ? "bg-primary/40" : "bg-muted",
+              index < step
+                ? "bg-primary"
+                : index === step
+                  ? "bg-primary/40"
+                  : "bg-muted",
             )}
           />
         ))}
@@ -203,8 +213,12 @@ export function Onboarding() {
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.15, ease: "easeOut" }}
         >
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">{current.title}</h1>
-          {current.lead && <p className="mt-2 text-muted-foreground">{current.lead}</p>}
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+            {current.title}
+          </h1>
+          {current.lead && (
+            <p className="mt-2 text-muted-foreground">{current.lead}</p>
+          )}
           <div className="mt-6">{current.body}</div>
         </motion.div>
       </AnimatePresence>
@@ -217,21 +231,33 @@ export function Onboarding() {
 
       <div className="mt-8 flex items-center gap-2 border-t border-border pt-5">
         {step > 0 && (
-          <Button type="button" variant="ghost" onClick={() => setStep(step - 1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setStep(step - 1)}
+          >
             <ArrowLeft /> Back
           </Button>
         )}
         <span className="flex-1" />
 
         {current.optional && !last && (
-          <Button type="button" variant="ghost" onClick={() => setStep(step + 1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setStep(step + 1)}
+          >
             Skip — fill this in later
           </Button>
         )}
 
         {last ? (
           <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? <Loader2 className="animate-spin" /> : <Check />}
+            {form.formState.isSubmitting ? (
+              <Loader2 className="animate-spin" />
+            ) : (
+              <Check />
+            )}
             {form.formState.isSubmitting ? "Creating…" : "Create persona"}
           </Button>
         ) : (
@@ -277,13 +303,18 @@ function buildSteps(
               control={control}
               name="name"
               render={({ field }) => (
-                <Input autoFocus placeholder="e.g. Backend Engineer, or Barista" {...field} />
+                <Input
+                  autoFocus
+                  placeholder="e.g. Backend Engineer, or Barista"
+                  {...field}
+                />
               )}
             />
             <FieldError message={formState.errors.name?.message} />
             <p className="text-sm text-muted-foreground">
-              Name it after the hunt, not after yourself — you might run <em>Software Engineer</em>{" "}
-              and <em>Barista</em> side by side, each with its own resume.
+              Name it after the hunt, not after yourself — you might run{" "}
+              <em>Software Engineer</em> and <em>Barista</em> side by side, each
+              with its own resume.
             </p>
           </div>
         </div>
@@ -324,7 +355,7 @@ function buildSteps(
               value={field.value}
               onChange={field.onChange}
               placeholder="e.g. Senior"
-              suggestions={SENIORITY}
+              suggestions={SENIORITY_OPTIONS}
             />
           )}
         />
@@ -339,7 +370,11 @@ function buildSteps(
           control={control}
           name="job_types"
           render={({ field }) => (
-            <ChoiceGroup options={JOB_TYPES} value={field.value} onChange={field.onChange} />
+            <ChoiceGroup
+              options={JOB_TYPES}
+              value={field.value}
+              onChange={field.onChange}
+            />
           )}
         />
       ),
@@ -358,7 +393,7 @@ function buildSteps(
                 value={field.value}
                 onChange={field.onChange}
                 placeholder="e.g. Jakarta"
-                suggestions={LOCATIONS}
+                suggestions={LOCATION_SUGGESTIONS}
               />
             )}
           />
@@ -388,7 +423,9 @@ function buildSteps(
           <Controller
             control={control}
             name="currency"
-            render={({ field }) => <Input className="w-24" placeholder="USD" {...field} />}
+            render={({ field }) => (
+              <Input className="w-24" placeholder="USD" {...field} />
+            )}
           />
           <MoneyField
             control={control}
@@ -433,7 +470,12 @@ function buildSteps(
   if (first) {
     steps.push(
       { title: "Where should jobs come from?", lead: "", body: <BoardsStep /> },
-      { title: "Connect a model", lead: "", optional: true, body: <ApiKeyStep /> },
+      {
+        title: "Connect a model",
+        lead: "",
+        optional: true,
+        body: <ApiKeyStep />,
+      },
     );
   }
 
@@ -536,7 +578,10 @@ function OnboardingResumeStep({
               </Button>
             </div>
             {doc.experience.map((item, index) => (
-              <div key={item.id || index} className="space-y-2 rounded-lg border border-border p-3">
+              <div
+                key={item.id || index}
+                className="space-y-2 rounded-lg border border-border p-3"
+              >
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Input
                     placeholder="Role"
@@ -552,7 +597,10 @@ function OnboardingResumeStep({
                     value={item.organisation}
                     onChange={(event) => {
                       const next = [...doc.experience];
-                      next[index] = { ...item, organisation: event.target.value };
+                      next[index] = {
+                        ...item,
+                        organisation: event.target.value,
+                      };
                       update({ experience: next });
                     }}
                   />
@@ -571,7 +619,10 @@ function OnboardingResumeStep({
                       value={item.end ?? ""}
                       onChange={(event) => {
                         const next = [...doc.experience];
-                        next[index] = { ...item, end: event.target.value || null };
+                        next[index] = {
+                          ...item,
+                          end: event.target.value || null,
+                        };
                         update({ experience: next });
                       }}
                     />
@@ -583,7 +634,9 @@ function OnboardingResumeStep({
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() =>
                         update({
-                          experience: doc.experience.filter((_, i) => i !== index),
+                          experience: doc.experience.filter(
+                            (_, i) => i !== index,
+                          ),
                         })
                       }
                     >
@@ -597,7 +650,10 @@ function OnboardingResumeStep({
                   value={item.bullets.join("\n")}
                   onChange={(event) => {
                     const next = [...doc.experience];
-                    next[index] = { ...item, bullets: event.target.value.split("\n") };
+                    next[index] = {
+                      ...item,
+                      bullets: event.target.value.split("\n"),
+                    };
                     update({ experience: next });
                   }}
                 />
@@ -612,7 +668,9 @@ function OnboardingResumeStep({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => update({ skills: [...doc.skills, { group: "", skills: [] }] })}
+                onClick={() =>
+                  update({ skills: [...doc.skills, { group: "", skills: [] }] })
+                }
               >
                 <Plus /> Add group
               </Button>
@@ -636,7 +694,9 @@ function OnboardingResumeStep({
                     const next = [...doc.skills];
                     next[index] = {
                       ...group,
-                      skills: event.target.value.split(",").map((part) => part.trim()),
+                      skills: event.target.value
+                        .split(",")
+                        .map((part) => part.trim()),
                     };
                     update({ skills: next });
                   }}
@@ -691,28 +751,32 @@ function BoardsStep() {
     <div className="space-y-5">
       <div className="rounded-lg border border-border bg-card p-4 text-sm leading-relaxed">
         <p>
-          Companies like Stripe do not build their own careers page — they rent one from{" "}
-          <strong>Greenhouse</strong> or <strong>Lever</strong>. Each company gets a nickname in
-          the address:
+          Companies like Stripe do not build their own careers page — they rent
+          one from <strong>Greenhouse</strong> or <strong>Lever</strong>. Each
+          company gets a nickname in the address:
         </p>
         <pre className="mt-3 rounded bg-muted/50 p-3 text-xs">
           {`job-boards.greenhouse.io/stripe   →  stripe
 jobs.lever.co/spotify             →  spotify`}
         </pre>
         <p className="mt-3">
-          That nickname is all JobJarvis needs — no account, no key. Every morning it asks each
-          board what it has.
+          That nickname is all JobJarvis needs — no account, no key. Every
+          morning it asks each board what it has.
         </p>
         <p className="mt-3 text-muted-foreground">
-          Neither company publishes a list of who rents from them, so this list is yours to build.
-          Open a company&rsquo;s careers page; if the address contains <code>greenhouse.io</code>{" "}
-          or <code>lever.co</code>, the last part is the nickname. A wrong nickname shows up as an
-          error here rather than failing silently.
+          Neither company publishes a list of who rents from them, so this list
+          is yours to build. Open a company&rsquo;s careers page; if the address
+          contains <code>greenhouse.io</code> or <code>lever.co</code>, the last
+          part is the nickname. A wrong nickname shows up as an error here
+          rather than failing silently.
         </p>
       </div>
 
       <div className="flex gap-2">
-        <Select value={source} onValueChange={(next) => setSource(next as typeof source)}>
+        <Select
+          value={source}
+          onValueChange={(next) => setSource(next as typeof source)}
+        >
           <SelectTrigger className="w-36">
             <SelectValue />
           </SelectTrigger>
@@ -728,7 +792,12 @@ jobs.lever.co/spotify             →  spotify`}
           onBlur={() => token.trim() && add()}
           onKeyDown={(event) => event.key === "Enter" && add()}
         />
-        <Button type="button" variant="outline" onClick={add} disabled={busy || !token.trim()}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={add}
+          disabled={busy || !token.trim()}
+        >
           Add
         </Button>
       </div>
@@ -747,8 +816,8 @@ jobs.lever.co/spotify             →  spotify`}
           ))}
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          A few well-known boards are already here so you can start straight away. Add or remove
-          any of them later in Settings.
+          A few well-known boards are already here so you can start straight
+          away. Add or remove any of them later in Settings.
         </p>
       </div>
     </div>
@@ -785,19 +854,22 @@ function ApiKeyStep() {
     }
   }
 
-  const active = settings?.providers.find((provider) => provider.name === choice);
+  const active = settings?.providers.find(
+    (provider) => provider.name === choice,
+  );
 
   return (
     <div className="space-y-5">
       <div className="rounded-lg border border-border bg-card p-4 text-sm leading-relaxed">
         <p>
-          Collecting and scoring jobs needs no key at all — you can skip this and browse straight
-          away.
+          Collecting and scoring jobs needs no key at all — you can skip this
+          and browse straight away.
         </p>
         <p className="mt-3">
-          A key is needed only for the two writing jobs: <strong>tailoring your resume</strong> to a
-          posting and <strong>drafting a cover letter</strong>. You pay the provider directly for
-          what you use; there is no JobJarvis account.
+          A key is needed only for the two writing jobs:{" "}
+          <strong>tailoring your resume</strong> to a posting and{" "}
+          <strong>drafting a cover letter</strong>. You pay the provider
+          directly for what you use; there is no JobJarvis account.
         </p>
       </div>
 
@@ -821,14 +893,16 @@ function ApiKeyStep() {
           target="_blank"
           rel="noreferrer"
         >
-          {choice === "anthropic" ? "Get an Anthropic key" : "Get an OpenAI key"}
+          {choice === "anthropic"
+            ? "Get an Anthropic key"
+            : "Get an OpenAI key"}
           <ExternalLink className="size-3.5" />
         </a>
 
         {active?.key_from_env ? (
           <p className="text-sm text-muted-foreground">
-            Already supplied by the <code>{choice.toUpperCase()}_API_KEY</code> environment
-            variable.
+            Already supplied by the <code>{choice.toUpperCase()}_API_KEY</code>{" "}
+            environment variable.
           </p>
         ) : (
           <div className="flex gap-2">
@@ -838,7 +912,12 @@ function ApiKeyStep() {
               value={key}
               onChange={(event) => setKey(event.target.value)}
             />
-            <Button type="button" variant="outline" onClick={save} disabled={saving || !key}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={save}
+              disabled={saving || !key}
+            >
               {saving ? <Loader2 className="animate-spin" /> : null}
               Save
             </Button>
@@ -846,8 +925,8 @@ function ApiKeyStep() {
         )}
 
         <p className="text-xs text-muted-foreground">
-          Stored unencrypted in <code>data/app.db</code> on this machine. That folder is
-          gitignored — do not commit it or share it as a backup.
+          Stored unencrypted in <code>data/app.db</code> on this machine. That
+          folder is gitignored — do not commit it or share it as a backup.
         </p>
       </div>
     </div>

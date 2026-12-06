@@ -1,9 +1,9 @@
 import { CheckCircle2, FileUp, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { useExtractResume } from "@/api/resumes";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
 import type { ExtractedResume } from "@/types";
 
 export function ResumePdfUpload({
@@ -18,29 +18,31 @@ export function ResumePdfUpload({
   hint?: string;
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [busy, setBusy] = useState(false);
+  const extractResume = useExtractResume();
   const [fileName, setFileName] = useState("");
   const [usedLlm, setUsedLlm] = useState<boolean | null>(null);
-  const [error, setError] = useState("");
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
-    setError("");
-    setBusy(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const result = await api.upload<ExtractedResume>("/personas/extract-resume", formData);
+      const result = await extractResume.mutateAsync(file);
       setFileName(file.name);
       setUsedLlm(result.used_llm);
       onExtracted(result, file.name);
-    } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Could not extract that PDF.");
+    } catch {
+      /* Error is surfaced via extractResume.error below */
     } finally {
-      setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   }
+
+  const busy = extractResume.isPending;
+  const error =
+    extractResume.error instanceof Error
+      ? extractResume.error.message
+      : extractResume.isError
+        ? "Could not extract that PDF."
+        : "";
 
   const fileInput = (
     <input

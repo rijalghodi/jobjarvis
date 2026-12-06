@@ -298,6 +298,12 @@ export type ExtractedResume = {
   used_llm: boolean;
 };
 
+export type ImportedResume = {
+  data: ExtractedResume;
+  filename: string;
+  importedAt: number;
+};
+
 export type ScrapeRun = {
   id: number;
   started_at: string;

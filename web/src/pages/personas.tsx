@@ -2,6 +2,7 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { useDeletePersona, usePersonas } from "@/api/personas";
 import { Notice } from "@/components/notice";
 import {
   AlertDialog,
@@ -18,25 +19,27 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePersonas } from "@/hooks/use-persona";
 import { PageLayout } from "@/layouts/page-layout";
-import { api } from "@/lib/api";
 import { initials } from "@/lib/initials";
 import type { Persona } from "@/types";
 
 export function Personas() {
-  const { personas, refresh, loading } = usePersonas();
+  const { data: personas = [], isLoading } = usePersonas();
+  const deletePersona = useDeletePersona();
   const [problem, setProblem] = useState("");
 
-  if (loading) return <Skeleton className="h-40 w-full rounded-xl" />;
+  if (isLoading) return <Skeleton className="h-40 w-full rounded-xl" />;
 
   async function remove(persona: Persona) {
     setProblem("");
     try {
-      await api.delete(`/personas/${persona.id}`);
-      await refresh();
+      await deletePersona.mutateAsync(persona.id);
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "Could not remove that persona.");
+      setProblem(
+        error instanceof Error
+          ? error.message
+          : "Could not remove that persona.",
+      );
     }
   }
 
@@ -73,9 +76,13 @@ function PersonaCard({
   onRemove: () => void;
 }) {
   const profile = [
-    persona.role_keywords.length ? persona.role_keywords.slice(0, 3).join(", ") : null,
+    persona.role_keywords.length
+      ? persona.role_keywords.slice(0, 3).join(", ")
+      : null,
     persona.seniority.length ? persona.seniority.join("/") : null,
-    persona.remote_only ? "remote only" : persona.locations.slice(0, 2).join(", ") || null,
+    persona.remote_only
+      ? "remote only"
+      : persona.locations.slice(0, 2).join(", ") || null,
     persona.salary_floor_yearly
       ? `${persona.currency} ${persona.salary_floor_yearly.toLocaleString()}/yr+`
       : null,
@@ -88,7 +95,10 @@ function PersonaCard({
     <li>
       <Card className="h-full transition hover:ring-2 hover:ring-primary/30">
         <CardContent>
-          <Link to={`/personas/${persona.id}`} className="flex w-full items-start gap-3 text-left">
+          <Link
+            to={`/personas/${persona.id}`}
+            className="flex w-full items-start gap-3 text-left"
+          >
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
               {initials(persona.name)}
             </span>
@@ -97,7 +107,9 @@ function PersonaCard({
                 <span className="truncate font-medium">{persona.name}</span>
               </span>
               <span className="mt-0.5 block text-sm text-muted-foreground">
-                {profile.length ? profile.join(" · ") : "No preferences set yet"}
+                {profile.length
+                  ? profile.join(" · ")
+                  : "No preferences set yet"}
               </span>
               {persona.auto_apply && (
                 <Badge className="mt-2 bg-warning/15 text-warning">
@@ -131,8 +143,8 @@ function PersonaCard({
               <AlertDialogHeader>
                 <AlertDialogTitle>Remove {persona.name}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Its resume history and answer bank go with it. A persona that already has applications
-                  cannot be removed at all.
+                  Its resume history and answer bank go with it. A persona that
+                  already has applications cannot be removed at all.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

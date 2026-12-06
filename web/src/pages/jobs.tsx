@@ -1,5 +1,12 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Building2, MapPin, Search, SlidersHorizontal, Wallet, X } from "lucide-react";
+import {
+  Building2,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -21,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
-import { usePersonas } from "@/hooks/use-persona";
+import { usePersonas } from "@/api/personas";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -50,7 +57,7 @@ const BLANK: Filters = {
 };
 
 export function Jobs() {
-  const { personas, loading } = usePersonas();
+  const { data: personas = [], isLoading: loading } = usePersonas();
   const [page, setPage] = useState<JobPage | null>(null);
   const [facets, setFacets] = useState<Facets | null>(null);
   const [filters, setFilters] = useState<Filters>(BLANK);
@@ -72,7 +79,8 @@ export function Jobs() {
 
   const criteria = useMemo(() => {
     const params = new URLSearchParams();
-    if (filters.personaId !== null) params.set("persona_id", String(filters.personaId));
+    if (filters.personaId !== null)
+      params.set("persona_id", String(filters.personaId));
     if (filters.q) params.set("q", filters.q);
     if (filters.minScore) params.set("min_score", String(filters.minScore));
     if (filters.salaryMin) params.set("salary_min", filters.salaryMin);
@@ -95,7 +103,9 @@ export function Jobs() {
     if (loading) return;
     setPage(null);
     const timer = setTimeout(() => {
-      api.get<JobPage>(`/jobs?${criteria}&limit=${PER_PAGE}&offset=${offset}`).then(setPage);
+      api
+        .get<JobPage>(`/jobs?${criteria}&limit=${PER_PAGE}&offset=${offset}`)
+        .then(setPage);
     }, 200);
     return () => clearTimeout(timer);
   }, [criteria, offset, loading]);
@@ -133,9 +143,14 @@ export function Jobs() {
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Select
-            value={filters.personaId === null ? "all" : String(filters.personaId)}
+            value={
+              filters.personaId === null ? "all" : String(filters.personaId)
+            }
             onValueChange={(next) =>
-              setFilters({ ...filters, personaId: next === "all" ? null : Number(next) })
+              setFilters({
+                ...filters,
+                personaId: next === "all" ? null : Number(next),
+              })
             }
           >
             <SelectTrigger className="w-48" aria-label="Filter by persona">
@@ -213,21 +228,26 @@ export function Jobs() {
             unit="job"
           />
           <ul className="space-y-3">
-            {page.items.map(({ job, score, reason, persona_id, persona_name }) => (
-              <JobRow
-                key={job.id}
-                job={job}
-                score={score}
-                reason={reason}
-                personaId={filters.personaId ?? persona_id ?? null}
-                personaName={filters.personaId === null ? (persona_name ?? null) : null}
-              />
-            ))}
+            {page.items.map(
+              ({ job, score, reason, persona_id, persona_name }) => (
+                <JobRow
+                  key={job.id}
+                  job={job}
+                  score={score}
+                  reason={reason}
+                  personaId={filters.personaId ?? persona_id ?? null}
+                  personaName={
+                    filters.personaId === null ? (persona_name ?? null) : null
+                  }
+                />
+              ),
+            )}
           </ul>
           {page.excluded > 0 && (
             <p className="text-xs text-muted-foreground">
               {page.excluded} job{page.excluded === 1 ? "" : "s"} hidden by{" "}
-              {activePersona ? `${activePersona.name}’s` : "persona"} exclusions.
+              {activePersona ? `${activePersona.name}’s` : "persona"}{" "}
+              exclusions.
             </p>
           )}
           <PagePagination
@@ -278,7 +298,9 @@ function JobRow({
   personaId: number | null;
   personaName: string | null;
 }) {
-  const to = personaId ? `/jobs/${job.id}?persona=${personaId}` : `/jobs/${job.id}`;
+  const to = personaId
+    ? `/jobs/${job.id}?persona=${personaId}`
+    : `/jobs/${job.id}`;
 
   return (
     <li>
@@ -310,9 +332,15 @@ function JobRow({
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                {personaName && <Badge variant="secondary">{personaName}</Badge>}
-                {job.remote && <Badge className="bg-success/15 text-success">Remote</Badge>}
-                {job.job_type && <Badge variant="secondary">{job.job_type}</Badge>}
+                {personaName && (
+                  <Badge variant="secondary">{personaName}</Badge>
+                )}
+                {job.remote && (
+                  <Badge className="bg-success/15 text-success">Remote</Badge>
+                )}
+                {job.job_type && (
+                  <Badge variant="secondary">{job.job_type}</Badge>
+                )}
                 <Badge variant="outline">{job.source}</Badge>
                 <span className="text-xs text-muted-foreground">{reason}</span>
               </div>
@@ -324,7 +352,13 @@ function JobRow({
   );
 }
 
-export function ScoreDial({ score, large = false }: { score: number; large?: boolean }) {
+export function ScoreDial({
+  score,
+  large = false,
+}: {
+  score: number;
+  large?: boolean;
+}) {
   const tone =
     score >= 80
       ? "bg-success/15 text-success"
@@ -340,10 +374,17 @@ export function ScoreDial({ score, large = false }: { score: number; large?: boo
         large ? "size-20 rounded-lg" : "size-14 rounded-md",
       )}
     >
-      <span className={cn("leading-none font-semibold", large ? "text-3xl" : "text-base")}>
+      <span
+        className={cn(
+          "leading-none font-semibold",
+          large ? "text-3xl" : "text-base",
+        )}
+      >
         {score}
       </span>
-      <span className="text-[10px] tracking-wide uppercase opacity-70">score</span>
+      <span className="text-[10px] tracking-wide uppercase opacity-70">
+        score
+      </span>
     </div>
   );
 }
@@ -380,7 +421,9 @@ function FilterPanel({
             className="h-9 pl-9"
             placeholder="Search by job title or company, e.g. Stripe"
             value={filters.q}
-            onChange={(event) => setFilters({ ...filters, q: event.target.value })}
+            onChange={(event) =>
+              setFilters({ ...filters, q: event.target.value })
+            }
           />
         </div>
 
@@ -391,7 +434,9 @@ function FilterPanel({
             max={100}
             step={5}
             value={[filters.minScore]}
-            onValueChange={([next]) => setFilters({ ...filters, minScore: next ?? 0 })}
+            onValueChange={([next]) =>
+              setFilters({ ...filters, minScore: next ?? 0 })
+            }
           />
           <span className="w-10 text-sm tabular-nums">{filters.minScore}</span>
         </Row>
@@ -415,7 +460,9 @@ function FilterPanel({
               </Toggle>
             ))}
             {facets && facets.job_types.length === 0 && (
-              <span className="text-sm text-muted-foreground">No board published a job type.</span>
+              <span className="text-sm text-muted-foreground">
+                No board published a job type.
+              </span>
             )}
           </div>
         </Row>
@@ -426,7 +473,9 @@ function FilterPanel({
             className="w-44"
             placeholder="Minimum, e.g. 80000"
             value={filters.salaryMin}
-            onChange={(event) => setFilters({ ...filters, salaryMin: event.target.value })}
+            onChange={(event) =>
+              setFilters({ ...filters, salaryMin: event.target.value })
+            }
           />
           {facets && (
             <span className="text-xs text-muted-foreground">
@@ -462,11 +511,15 @@ function FilterPanel({
           <Label className="font-normal">
             <Checkbox
               checked={filters.remoteOnly}
-              onCheckedChange={(next) => setFilters({ ...filters, remoteOnly: next === true })}
+              onCheckedChange={(next) =>
+                setFilters({ ...filters, remoteOnly: next === true })
+              }
             />
             Remote only
             {facets && (
-              <span className="text-xs text-muted-foreground">({facets.remote} jobs)</span>
+              <span className="text-xs text-muted-foreground">
+                ({facets.remote} jobs)
+              </span>
             )}
           </Label>
         </Row>
@@ -481,7 +534,13 @@ function FilterPanel({
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <span className="w-28 shrink-0 text-sm font-medium">{label}</span>
@@ -500,7 +559,11 @@ function Toggle({
   children: React.ReactNode;
 }) {
   return (
-    <Badge variant={active ? "default" : "outline"} aria-pressed={active} asChild>
+    <Badge
+      variant={active ? "default" : "outline"}
+      aria-pressed={active}
+      asChild
+    >
       <button type="button" onClick={onClick}>
         {children}
       </button>
@@ -520,7 +583,8 @@ function EmptyJobs({
   if (facets && facets.total === 0) {
     return (
       <EmptyState title="No jobs collected yet.">
-        JobJarvis reads company job boards once a day. Run the first one now from{" "}
+        JobJarvis reads company job boards once a day. Run the first one now
+        from{" "}
         <Link className="underline" to="/settings?section=activity">
           Settings → Activity → Scrape now
         </Link>

@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePersonas } from "@/hooks/use-persona";
+import { usePersonas } from "@/api/personas";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ScoreDial, salaryLabel } from "@/pages/jobs";
@@ -37,7 +37,7 @@ import type { JobDetail as JobDetailShape, Prepared } from "@/types";
 export function JobDetail() {
   const { jobId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { personas } = usePersonas();
+  const { data: personas = [] } = usePersonas();
   const [detail, setDetail] = useState<JobDetailShape | null>(null);
 
   const paramPersona = searchParams.get("persona");
@@ -48,7 +48,10 @@ export function JobDetail() {
 
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [working, setWorking] = useState(false);
-  const [problem, setProblem] = useState<{ message: string; output?: string } | null>(null);
+  const [problem, setProblem] = useState<{
+    message: string;
+    output?: string;
+  } | null>(null);
 
   useEffect(() => {
     const suffix = personaId ? `?persona_id=${personaId}` : "";
@@ -102,8 +105,12 @@ export function JobDetail() {
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-start">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              {job.remote && <Badge className="bg-success/15 text-success">Remote</Badge>}
-              {job.job_type && <Badge variant="secondary">{job.job_type}</Badge>}
+              {job.remote && (
+                <Badge className="bg-success/15 text-success">Remote</Badge>
+              )}
+              {job.job_type && (
+                <Badge variant="secondary">{job.job_type}</Badge>
+              )}
               <Badge variant="outline">{job.source}</Badge>
             </div>
 
@@ -132,13 +139,26 @@ export function JobDetail() {
         </div>
 
         <dl className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
-          <Fact icon={Wallet} label="Salary" value={salaryLabel(job)} fallback="Not published" />
-          <Fact icon={Globe} label="Workplace" value={job.remote ? "Remote" : job.location} />
+          <Fact
+            icon={Wallet}
+            label="Salary"
+            value={salaryLabel(job)}
+            fallback="Not published"
+          />
+          <Fact
+            icon={Globe}
+            label="Workplace"
+            value={job.remote ? "Remote" : job.location}
+          />
           <Fact icon={FileText} label="Employment" value={job.job_type} />
           <Fact
             icon={CalendarDays}
             label="Posted"
-            value={job.posted_at ? new Date(job.posted_at).toLocaleDateString() : null}
+            value={
+              job.posted_at
+                ? new Date(job.posted_at).toLocaleDateString()
+                : null
+            }
           />
         </dl>
 
@@ -183,7 +203,9 @@ export function JobDetail() {
           </Button>
 
           <span className="flex-1" />
-          <p className="text-xs text-muted-foreground">Scored: {detail.reason}</p>
+          <p className="text-xs text-muted-foreground">
+            Scored: {detail.reason}
+          </p>
         </div>
 
         {!detail.easy_apply && (
@@ -227,7 +249,12 @@ function Fact({
         <Icon className="size-3.5 inline" />
         <span className="text-trim">{label}</span>
       </dt>
-      <dd className={cn("mt-1 truncate text-sm", value ? "font-medium" : "text-muted-foreground")}>
+      <dd
+        className={cn(
+          "mt-1 truncate text-sm",
+          value ? "font-medium" : "text-muted-foreground",
+        )}
+      >
         {value || fallback}
       </dd>
     </div>
@@ -248,7 +275,9 @@ function Result({ prepared }: { prepared: Prepared }) {
       <Card className="gap-0 py-0 ring-2 ring-primary/40">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
           <div>
-            <h2 className="font-heading font-semibold">Tailored for this job</h2>
+            <h2 className="font-heading font-semibold">
+              Tailored for this job
+            </h2>
             <p className="text-sm text-muted-foreground">
               Nothing has been sent — this is a draft to read.
             </p>
@@ -268,8 +297,8 @@ function Result({ prepared }: { prepared: Prepared }) {
         {prepared.template_fell_back && (
           <div className="p-5 pb-0">
             <Notice tone="warning">
-              Rendered with <code>{prepared.template}</code> — the template this persona names was
-              removed.
+              Rendered with <code>{prepared.template}</code> — the template this
+              persona names was removed.
             </Notice>
           </div>
         )}
@@ -292,7 +321,9 @@ function Result({ prepared }: { prepared: Prepared }) {
 
         <div className="grid gap-6 p-5 lg:grid-cols-2">
           <div>
-            <h3 className="font-heading mb-2 text-sm font-semibold">What changed</h3>
+            <h3 className="font-heading mb-2 text-sm font-semibold">
+              What changed
+            </h3>
             <ul className="space-y-1 text-sm text-muted-foreground">
               <Change label="Kept" items={rationale.kept_experience} />
               <Change label="Dropped" items={rationale.dropped_experience} />
@@ -309,7 +340,9 @@ function Result({ prepared }: { prepared: Prepared }) {
 
           {prepared.cover_letter && (
             <div>
-              <h3 className="font-heading mb-2 text-sm font-semibold">Cover letter</h3>
+              <h3 className="font-heading mb-2 text-sm font-semibold">
+                Cover letter
+              </h3>
               <p className="rounded-lg bg-muted/50 p-4 text-sm leading-relaxed whitespace-pre-wrap">
                 {prepared.cover_letter}
               </p>
@@ -318,8 +351,8 @@ function Result({ prepared }: { prepared: Prepared }) {
         </div>
 
         <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
-          Read it before you use it — the bullets are rewritten by a model, and this screen is where
-          a wrong one gets caught.
+          Read it before you use it — the bullets are rewritten by a model, and
+          this screen is where a wrong one gets caught.
         </p>
       </Card>
     </motion.div>
@@ -330,7 +363,8 @@ function Change({ label, items }: { label: string; items?: string[] }) {
   if (!items || items.length === 0) return null;
   return (
     <li>
-      <span className="font-medium text-foreground">{label}:</span> {items.join(", ")}
+      <span className="font-medium text-foreground">{label}:</span>{" "}
+      {items.join(", ")}
     </li>
   );
 }
@@ -345,7 +379,10 @@ function Problem({
   // Two of the three refusals are fixed on another screen, so the message that
   // names the fix also links to it — otherwise the reader has to go hunting.
   const fix = problem.message.includes("no resume yet")
-    ? { to: personaId ? `/personas/${personaId}` : "/personas", label: "Fill in the resume" }
+    ? {
+        to: personaId ? `/personas/${personaId}` : "/personas",
+        label: "Fill in the resume",
+      }
     : /api key|provider/i.test(problem.message)
       ? { to: "/settings?section=model", label: "Open model settings" }
       : null;
