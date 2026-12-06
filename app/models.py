@@ -90,10 +90,6 @@ class Persona(SQLModel, table=True):
     current_salary_yearly: int | None = None
     current_salary_hourly: int | None = None
 
-    # Which template its applications render with by default. Free text: a
-    # barista persona and an engineer persona want different layouts.
-    resume_template_name: str = "default"
-
     # Auto mode. Off by default, per persona, never global.
     auto_apply: bool = False
     auto_min_score: int = 80

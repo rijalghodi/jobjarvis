@@ -12,7 +12,7 @@
 - [x] Move choice-group.tsx into "/ui" folder. It must be renamed into "choice-input.tsx" and it only contain single component with props multiple=boolean. It can also be adjust
 
 - [x] Remove name field in personas, instead use role_keys as a identifier (but dont add UNIQUE key)
-- [ ] Remove input Resume template input field in db.
+- [x] Remove input Resume template input field in db.
 - [ ] Add field: remote_enabled, onsite_enabled, location_remote, location_onsite. In form, add different swith for onsite and remote, if active, show location
 - [ ] Remove history resume
 - [ ] Adjust Onboarding Step

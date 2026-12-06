@@ -26,7 +26,6 @@ export type Persona = {
   current_title: string;
   current_salary_yearly: number | null;
   current_salary_hourly: number | null;
-  resume_template_name: string;
   auto_apply: boolean;
   auto_min_score: number;
   auto_daily_cap: number;
@@ -101,7 +100,6 @@ export type Prepared = {
   rationale: TailorRationale;
   cover_letter: string | null;
   template: string;
-  template_fell_back: boolean;
   pdf_url: string;
 };
 

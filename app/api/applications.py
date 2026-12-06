@@ -39,7 +39,6 @@ class PreparedOut(BaseModel):
     rationale: dict
     cover_letter: str | None
     template: str
-    template_fell_back: bool
     pdf_url: str
 
 
@@ -145,7 +144,7 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
     except LlmError as error:
         raise HTTPException(422, str(error)) from error
 
-    info, fell_back = templates_store.resolve(persona.resume_template_name)
+    info, _ = templates_store.resolve(None)
 
     context = render.context_for(
         tailored.model_dump(mode="json"),
@@ -202,7 +201,6 @@ def prepare(body: PrepareIn, session: Session = Depends(get_session)) -> Prepare
         rationale=rationale,
         cover_letter=letter,
         template=info.name,
-        template_fell_back=fell_back,
         pdf_url=f"/api/applications/{application.id}/resume.pdf",
     )
 

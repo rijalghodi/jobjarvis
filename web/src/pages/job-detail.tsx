@@ -269,15 +269,6 @@ function Result({ prepared }: { prepared: Prepared }) {
           </div>
         </div>
 
-        {prepared.template_fell_back && (
-          <div className="p-5 pb-0">
-            <Notice tone="warning">
-              Rendered with <code>{prepared.template}</code> — the template this persona names was
-              removed.
-            </Notice>
-          </div>
-        )}
-
         {/* The PDF itself, in the page: a resume you have to download to check is a
             resume you will not check. */}
         <object

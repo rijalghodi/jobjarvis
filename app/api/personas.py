@@ -44,7 +44,6 @@ class PersonaIn(BaseModel):
     current_title: str = ""
     current_salary_yearly: int | None = None
     current_salary_hourly: int | None = None
-    resume_template_name: str = config.DEFAULT_TEMPLATE
     auto_apply: bool = False
     auto_min_score: int = 80
     auto_daily_cap: int = 10
