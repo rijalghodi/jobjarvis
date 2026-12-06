@@ -2,19 +2,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Controller, useForm, type UseFormReturn } from "react-hook-form";
+import { Controller, useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useCreatePersona, usePersonas } from "@/api/personas";
 import { useUpdatePersonaResume } from "@/api/resumes";
 import { ChoiceGroup, ChoiceOne } from "@/components/choice-group";
+import { SwitchField, TagField } from "@/components/form-fields";
 import { ResumePdfUpload } from "@/components/resume-pdf-upload";
 import { Notice } from "@/components/notice";
 import { TagInput } from "@/components/tag-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -30,7 +38,8 @@ import { EMPTY_RESUME } from "@/lib/resume-schema";
 import {
   BLANK_PERSONA,
   JOB_TYPES,
-  LOCATION_SUGGESTIONS,
+  ONSITE_LOCATION_SUGGESTIONS,
+  REMOTE_LOCATION_SUGGESTIONS,
   personaSchema,
   ROLE_SUGGESTIONS,
   SENIORITY_OPTIONS,
@@ -86,7 +95,10 @@ export function Onboarding() {
       });
     }
     if (hints.seniority.length > 0) form.setValue("seniority", hints.seniority);
-    if (hints.locations.length > 0) form.setValue("locations", hints.locations);
+    if (hints.locations.length > 0) {
+      form.setValue("location_onsite", hints.locations);
+      form.setValue("onsite_enabled", true);
+    }
     if (hints.include_keywords.length > 0) {
       form.setValue("include_keywords", hints.include_keywords);
     }
@@ -105,8 +117,10 @@ export function Onboarding() {
       role_keywords: [...source.role_keywords],
       seniority: [...source.seniority],
       job_types: [...source.job_types],
-      locations: [...source.locations],
-      remote_only: source.remote_only,
+      remote_enabled: source.remote_enabled,
+      onsite_enabled: source.onsite_enabled,
+      location_remote: [...source.location_remote],
+      location_onsite: [...source.location_onsite],
       include_keywords: [...source.include_keywords],
       exclude_keywords: [...source.exclude_keywords],
       exclude_companies: [...source.exclude_companies],
@@ -237,6 +251,10 @@ function buildSteps(
   },
 ): Step[] {
   const { control, formState } = form;
+  // The places belong under the switch that enables them, so they are mounted
+  // with it rather than sitting there inert.
+  const remoteEnabled = useWatch({ control, name: "remote_enabled" });
+  const onsiteEnabled = useWatch({ control, name: "onsite_enabled" });
 
   const steps: Step[] = [
     {
@@ -309,36 +327,50 @@ function buildSteps(
     },
     {
       title: "Where?",
-      lead: "Cities, countries or regions. Remote jobs always count as a match.",
+      lead: "Remote and on-site are two separate offers. Accept either, both, or neither — neither means location is not scored at all.",
       optional: true,
       body: (
-        <div className="space-y-4">
-          <Controller
-            control={control}
-            name="locations"
-            render={({ field }) => (
-              <TagInput
-                value={field.value}
-                onChange={field.onChange}
-                placeholder="e.g. Jakarta"
-                suggestions={LOCATION_SUGGESTIONS}
+        <FieldGroup>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldTitle>Remote</FieldTitle>
+              <FieldDescription>Jobs the board marks as remote.</FieldDescription>
+            </FieldContent>
+            <SwitchField control={control} name="remote_enabled" id="onboarding-remote" />
+          </Field>
+          {remoteEnabled && (
+            <Field>
+              <FieldLabel>Remote from</FieldLabel>
+              <FieldDescription>Leave empty for anywhere.</FieldDescription>
+              <TagField
+                control={control}
+                name="location_remote"
+                placeholder="e.g. Worldwide"
+                suggestions={REMOTE_LOCATION_SUGGESTIONS}
               />
-            )}
-          />
-          <Controller
-            control={control}
-            name="remote_only"
-            render={({ field }) => (
-              <Label className="font-normal">
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(next) => field.onChange(next === true)}
-                />
-                Only show remote jobs
-              </Label>
-            )}
-          />
-        </div>
+            </Field>
+          )}
+
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldTitle>On-site</FieldTitle>
+              <FieldDescription>Jobs at an office.</FieldDescription>
+            </FieldContent>
+            <SwitchField control={control} name="onsite_enabled" id="onboarding-onsite" />
+          </Field>
+          {onsiteEnabled && (
+            <Field>
+              <FieldLabel>On-site in</FieldLabel>
+              <FieldDescription>Leave empty for anywhere.</FieldDescription>
+              <TagField
+                control={control}
+                name="location_onsite"
+                placeholder="e.g. Jakarta"
+                suggestions={ONSITE_LOCATION_SUGGESTIONS}
+              />
+            </Field>
+          )}
+        </FieldGroup>
       ),
     },
     {

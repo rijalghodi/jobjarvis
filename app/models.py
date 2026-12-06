@@ -54,10 +54,16 @@ class Persona(SQLModel, table=True):
     role_keywords: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     seniority: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     job_types: list[str] = Field(default_factory=list, sa_column=Column(JSON))
-    locations: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     currency: str = "USD"
     timezone_name: str | None = None
-    remote_only: bool = False
+
+    # Remote and on-site are two separate offers, each with its own places, so
+    # "remote anywhere, or on-site but only in Jakarta" is sayable. Both off
+    # means no preference stated, and location drops out of scoring entirely.
+    remote_enabled: bool = False
+    onsite_enabled: bool = False
+    location_remote: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    location_onsite: list[str] = Field(default_factory=list, sa_column=Column(JSON))
 
     # Two floors, because a rate and a salary are not comparable numbers. Which
     # one applies is decided by the job's pay period, or failing that by its type

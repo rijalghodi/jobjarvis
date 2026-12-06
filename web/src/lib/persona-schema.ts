@@ -26,13 +26,25 @@ export const ROLE_SUGGESTIONS = [
   "writer",
 ];
 
-export const LOCATION_SUGGESTIONS = [
-  "Remote",
+/** Places to work from, for the on-site switch. "Remote" is deliberately not
+ *  here any more: it is a switch of its own, not a city. */
+export const ONSITE_LOCATION_SUGGESTIONS = [
   "Singapore",
   "Jakarta",
   "London",
   "Berlin",
   "United States",
+];
+
+/** Where a remote job may be based. Boards write remote roles as "Remote (US)"
+ *  or "Remote - EMEA", so these are regions rather than cities. */
+export const REMOTE_LOCATION_SUGGESTIONS = [
+  "Worldwide",
+  "United States",
+  "Europe",
+  "EMEA",
+  "APAC",
+  "Indonesia",
 ];
 
 export const NOTICE_PERIODS = [
@@ -54,8 +66,10 @@ export const personaSchema = z.object({
   role_keywords: z.array(z.string()).min(1, "At least one keyword, or nothing can be scored."),
   seniority: z.array(z.string()),
   job_types: z.array(z.string()),
-  locations: z.array(z.string()),
-  remote_only: z.boolean(),
+  remote_enabled: z.boolean(),
+  onsite_enabled: z.boolean(),
+  location_remote: z.array(z.string()),
+  location_onsite: z.array(z.string()),
   include_keywords: z.array(z.string()),
   exclude_keywords: z.array(z.string()),
   exclude_companies: z.array(z.string()),
@@ -67,8 +81,10 @@ export const BLANK_PERSONA: PersonaForm = {
   role_keywords: [],
   seniority: [],
   job_types: [],
-  locations: [],
-  remote_only: false,
+  remote_enabled: false,
+  onsite_enabled: false,
+  location_remote: [],
+  location_onsite: [],
   include_keywords: [],
   exclude_keywords: [],
   exclude_companies: [],

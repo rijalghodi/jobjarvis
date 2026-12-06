@@ -22,10 +22,12 @@ class PersonaIn(BaseModel):
     role_keywords: list[str] = []
     seniority: list[str] = []
     job_types: list[str] = []
-    locations: list[str] = []
     currency: str = "USD"
     timezone_name: str | None = None
-    remote_only: bool = False
+    remote_enabled: bool = False
+    onsite_enabled: bool = False
+    location_remote: list[str] = []
+    location_onsite: list[str] = []
     salary_floor_yearly: int | None = None
     salary_floor_hourly: int | None = None
     include_keywords: list[str] = []

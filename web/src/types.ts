@@ -4,10 +4,12 @@ export type Persona = {
   role_keywords: string[];
   seniority: string[];
   job_types: string[];
-  locations: string[];
   currency: string;
   timezone_name: string | null;
-  remote_only: boolean;
+  remote_enabled: boolean;
+  onsite_enabled: boolean;
+  location_remote: string[];
+  location_onsite: string[];
   salary_floor_yearly: number | null;
   salary_floor_hourly: number | null;
   include_keywords: string[];
@@ -278,7 +280,6 @@ export type ResumeVersionSummary = {
 };
 
 export type ExtractedPersonaHints = {
-  name: string;
   role_keywords: string[];
   seniority: string[];
   locations: string[];

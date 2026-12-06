@@ -169,14 +169,35 @@ def pays_hourly(job: Job) -> bool:
 
 
 def location_match(job: Job, persona: Persona) -> bool | None:
-    if persona.remote_only:
-        return job.remote
-    if not persona.locations:
+    """Remote and on-site are scored as two separate offers.
+
+    Neither one accepted says nothing, and so does accepting both without naming
+    a place: there is no preference left to measure a job against. Accept one and
+    the other kind stops matching; name places under one and only those count.
+    """
+    remote, onsite = persona.remote_enabled, persona.onsite_enabled
+    if not remote and not onsite:
         return None
+    if remote and onsite and not persona.location_remote and not persona.location_onsite:
+        return None
+
     if job.remote:
+        return remote and places_match(job, persona.location_remote)
+    return onsite and places_match(job, persona.location_onsite)
+
+
+def places_match(job: Job, places: list[str]) -> bool:
+    """Naming no place means anywhere.
+
+    A job that states no location passes either way, for the same reason
+    work_countries lets it through: the board's silence is not evidence.
+    """
+    if not places:
         return True
-    place = normalise(job.location or "")
-    return any(normalise(location) in place for location in persona.locations)
+    where = normalise(job.location or "")
+    if not where:
+        return True
+    return any(normalise(place) in where for place in places)
 
 
 def job_type_match(job: Job, persona: Persona) -> bool | None:

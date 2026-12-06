@@ -61,12 +61,24 @@ export function Personas() {
   );
 }
 
+/** "remote or on-site (Jakarta)" — the two offers as one phrase. */
+function whereLabel(persona: Persona): string | null {
+  const places = (names: string[]) => (names.length ? ` (${names.slice(0, 2).join(", ")})` : "");
+
+  const offers = [
+    persona.remote_enabled ? `remote${places(persona.location_remote)}` : null,
+    persona.onsite_enabled ? `on-site${places(persona.location_onsite)}` : null,
+  ].filter(Boolean);
+
+  return offers.length ? offers.join(" or ") : null;
+}
+
 function PersonaCard({ persona, onRemove }: { persona: Persona; onRemove: () => void }) {
   const label = personaLabel(persona);
   const profile = [
     persona.role_keywords.length ? persona.role_keywords.slice(0, 3).join(", ") : null,
     persona.seniority.length ? persona.seniority.join("/") : null,
-    persona.remote_only ? "remote only" : persona.locations.slice(0, 2).join(", ") || null,
+    whereLabel(persona),
     persona.salary_floor_yearly
       ? `${persona.currency} ${persona.salary_floor_yearly.toLocaleString()}/yr+`
       : null,

@@ -1,17 +1,25 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useUpdatePersona } from "@/api/personas";
-import { CheckboxField, CheckboxGroupField, TagField } from "@/components/form-fields";
+import { CheckboxGroupField, SwitchField, TagField } from "@/components/form-fields";
 import { FormSection } from "@/components/form-section";
 import { SaveBar } from "@/components/save-bar";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import {
   JOB_TYPE_SUGGESTIONS,
-  LOCATION_SUGGESTIONS,
+  ONSITE_LOCATION_SUGGESTIONS,
   preferencesSchema,
+  REMOTE_LOCATION_SUGGESTIONS,
   SENIORITY_OPTIONS,
   type PreferencesForm,
 } from "@/lib/persona-schema";
@@ -35,8 +43,10 @@ export function PersonaPreferencesForm({
       role_keywords: persona.role_keywords,
       seniority: persona.seniority,
       job_types: persona.job_types,
-      locations: persona.locations,
-      remote_only: persona.remote_only,
+      remote_enabled: persona.remote_enabled,
+      onsite_enabled: persona.onsite_enabled,
+      location_remote: persona.location_remote,
+      location_onsite: persona.location_onsite,
       include_keywords: persona.include_keywords,
       exclude_keywords: persona.exclude_keywords,
       exclude_companies: persona.exclude_companies,
@@ -55,7 +65,8 @@ export function PersonaPreferencesForm({
       form.setValue("seniority", hints.seniority, { shouldDirty: true });
     }
     if (hints.locations.length > 0) {
-      form.setValue("locations", hints.locations, { shouldDirty: true });
+      form.setValue("location_onsite", hints.locations, { shouldDirty: true });
+      form.setValue("onsite_enabled", true, { shouldDirty: true });
     }
     if (hints.include_keywords.length > 0) {
       form.setValue("include_keywords", hints.include_keywords, {
@@ -74,6 +85,10 @@ export function PersonaPreferencesForm({
   });
 
   const { control, formState } = form;
+  // The places only make sense under a switch that is on, so they are mounted
+  // with it rather than greyed out beside it.
+  const remoteEnabled = useWatch({ control, name: "remote_enabled" });
+  const onsiteEnabled = useWatch({ control, name: "onsite_enabled" });
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -110,19 +125,52 @@ export function PersonaPreferencesForm({
         </Field>
       </FormSection>
 
-      <FormSection title="Locations">
+      <FormSection
+        title="Where you will work"
+        hint="Two separate offers, so “remote anywhere, or on-site but only in Jakarta” is sayable. Leave both off and location stops counting towards a job's score at all."
+      >
         <FieldGroup>
-          <Field>
-            <TagField
-              control={control}
-              name="locations"
-              placeholder="e.g. Jakarta"
-              suggestions={LOCATION_SUGGESTIONS}
-            />
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldTitle>Remote</FieldTitle>
+              <FieldDescription>Jobs the board marks as remote.</FieldDescription>
+            </FieldContent>
+            <SwitchField control={control} name="remote_enabled" id="preferences-remote" />
           </Field>
-          <Field>
-            <CheckboxField control={control} name="remote_only" label="Only remote" />
+          {remoteEnabled && (
+            <Field>
+              <FieldLabel>Remote from</FieldLabel>
+              <FieldDescription>
+                Leave empty for anywhere. Boards write these as regions — “Remote (US)”.
+              </FieldDescription>
+              <TagField
+                control={control}
+                name="location_remote"
+                placeholder="e.g. Worldwide"
+                suggestions={REMOTE_LOCATION_SUGGESTIONS}
+              />
+            </Field>
+          )}
+
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldTitle>On-site</FieldTitle>
+              <FieldDescription>Jobs at an office.</FieldDescription>
+            </FieldContent>
+            <SwitchField control={control} name="onsite_enabled" id="preferences-onsite" />
           </Field>
+          {onsiteEnabled && (
+            <Field>
+              <FieldLabel>On-site in</FieldLabel>
+              <FieldDescription>Leave empty for anywhere.</FieldDescription>
+              <TagField
+                control={control}
+                name="location_onsite"
+                placeholder="e.g. Jakarta"
+                suggestions={ONSITE_LOCATION_SUGGESTIONS}
+              />
+            </Field>
+          )}
         </FieldGroup>
       </FormSection>
 
