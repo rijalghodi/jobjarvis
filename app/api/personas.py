@@ -58,24 +58,15 @@ class AnswerIn(BaseModel):
 
 
 class ResumeIn(BaseModel):
-    """A new version of the master resume. Saving inserts; it never overwrites."""
+    """The master resume. Saving replaces what was stored."""
 
     document: ResumeDocument
-    note: str = ""
 
 
 class ResumeOut(BaseModel):
     document: ResumeDocument
     version_id: int | None
     created_at: str | None
-    note: str
-
-
-class VersionOut(BaseModel):
-    id: int
-    schema_version: int
-    note: str
-    created_at: str
 
 
 def slugify(value: str) -> str:
@@ -185,18 +176,17 @@ def destroy(persona_id: int, session: Session = Depends(get_session)) -> None:
 
 @router.get("/{persona_id}/resume")
 def show_resume(persona_id: int, session: Session = Depends(get_session)) -> ResumeOut:
-    """The current resume: the newest version, or an empty document."""
+    """The persona's resume, or an empty document when it has never saved one."""
     load(session, persona_id)
     version = resume_store.current(session, persona_id)
 
     if version is None:
-        return ResumeOut(document=ResumeDocument(), version_id=None, created_at=None, note="")
+        return ResumeOut(document=ResumeDocument(), version_id=None, created_at=None)
 
     return ResumeOut(
         document=ResumeDocument.model_validate(version.content),
         version_id=version.id,
         created_at=version.created_at.isoformat(),
-        note=version.note,
     )
 
 
@@ -204,49 +194,14 @@ def show_resume(persona_id: int, session: Session = Depends(get_session)) -> Res
 def update_resume(
     persona_id: int, body: ResumeIn, session: Session = Depends(get_session)
 ) -> ResumeOut:
-    """Insert a new version. History accrues without anyone remembering to snapshot."""
+    """Replace the stored resume."""
     load(session, persona_id)
-    version = resume_store.save(session, persona_id, body.document, note=body.note)
+    version = resume_store.save(session, persona_id, body.document)
 
     return ResumeOut(
         document=ResumeDocument.model_validate(version.content),
         version_id=version.id,
         created_at=version.created_at.isoformat(),
-        note=version.note,
-    )
-
-
-@router.get("/{persona_id}/resume/versions")
-def resume_versions(persona_id: int, session: Session = Depends(get_session)) -> list[VersionOut]:
-    load(session, persona_id)
-
-    return [
-        VersionOut(
-            id=version.id or 0,
-            schema_version=version.schema_version,
-            note=version.note,
-            created_at=version.created_at.isoformat(),
-        )
-        for version in resume_store.history(session, persona_id)
-    ]
-
-
-@router.get("/{persona_id}/resume/versions/{version_id}")
-def resume_version(
-    persona_id: int, version_id: int, session: Session = Depends(get_session)
-) -> ResumeOut:
-    """An older version, for comparison. Versions are never edited, only read."""
-    load(session, persona_id)
-    version = session.get(ResumeVersion, version_id)
-
-    if version is None or version.persona_id != persona_id:
-        raise HTTPException(404, "No such resume version")
-
-    return ResumeOut(
-        document=ResumeDocument.model_validate(version.content),
-        version_id=version.id,
-        created_at=version.created_at.isoformat(),
-        note=version.note,
     )
 
 

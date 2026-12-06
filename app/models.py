@@ -181,11 +181,11 @@ class Application(SQLModel, table=True):
 
 
 class ResumeVersion(SQLModel, table=True):
-    """Append-only history of a persona's master resume. Never UPDATEd.
+    """A persona's master resume. One row per persona, saved in place.
 
-    Saving the resume form inserts a row rather than overwriting one, so history
-    accrues without anyone remembering to snapshot it. The newest row for a
-    persona is the current resume.
+    It was once append-only, which is why the name and the applications that
+    reference it still say "version". Rows from that era may linger; the newest
+    for a persona is its resume.
     """
 
     id: int | None = Field(default=None, primary_key=True)
@@ -193,9 +193,8 @@ class ResumeVersion(SQLModel, table=True):
 
     # The resume document. See app/resume.py for the shape and DESIGN.md section 5.
     content: dict = Field(default_factory=dict, sa_column=Column(JSON))
-    # The shape of `content`, not the position in history: that is `id`.
+    # The shape of `content`.
     schema_version: int = 1
-    note: str = ""
     created_at: datetime = Field(default_factory=now)
 
     persona: Optional[Persona] = Relationship(back_populates="resume_versions")

@@ -133,7 +133,11 @@ class ResumeDocument(BaseModel):
 
 
 def current(session: Session, persona_id: int) -> ResumeVersion | None:
-    """The newest version is the current resume."""
+    """A persona's stored resume, or None if it has never saved one.
+
+    Ordered newest-first because older rows may still exist from when the resume
+    was versioned. The newest is the one being edited.
+    """
     return session.exec(
         select(ResumeVersion)
         .where(ResumeVersion.persona_id == persona_id)
@@ -150,30 +154,21 @@ def document(session: Session, persona_id: int) -> ResumeDocument:
     return ResumeDocument.model_validate(version.content)
 
 
-def save(session: Session, persona_id: int, doc: ResumeDocument, note: str = "") -> ResumeVersion:
-    """Insert a new version. Never updates: that is the whole point."""
-    version = ResumeVersion(
-        persona_id=persona_id,
-        content=doc.model_dump(mode="json"),
-        schema_version=doc.schema_version,
-        note=note,
-        created_at=now(),
-    )
+def save(session: Session, persona_id: int, doc: ResumeDocument) -> ResumeVersion:
+    """Store a persona's resume, replacing what was there.
+
+    What an employer received is kept on the application itself, in
+    `tailored_resume`, so the master resume does not also have to be a log.
+    """
+    version = current(session, persona_id) or ResumeVersion(persona_id=persona_id)
+    version.content = doc.model_dump(mode="json")
+    version.schema_version = doc.schema_version
+    version.created_at = now()
+
     session.add(version)
     session.commit()
     session.refresh(version)
     return version
-
-
-def history(session: Session, persona_id: int, limit: int = 50) -> list[ResumeVersion]:
-    return list(
-        session.exec(
-            select(ResumeVersion)
-            .where(ResumeVersion.persona_id == persona_id)
-            .order_by(desc(ResumeVersion.id))
-            .limit(limit)
-        ).all()
-    )
 
 
 def sample() -> ResumeDocument:

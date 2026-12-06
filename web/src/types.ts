@@ -269,14 +269,6 @@ export type ResumeOut = {
   document: ResumeDocument;
   version_id: number | null;
   created_at: string | null;
-  note: string;
-};
-
-export type ResumeVersionSummary = {
-  id: number;
-  schema_version: number;
-  note: string;
-  created_at: string;
 };
 
 export type ExtractedPersonaHints = {

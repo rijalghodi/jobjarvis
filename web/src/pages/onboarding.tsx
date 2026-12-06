@@ -74,7 +74,6 @@ export function Onboarding() {
   const [step, setStep] = useState(0);
   const [failure, setFailure] = useState("");
   const [masterResume, setMasterResume] = useState<ResumeDocument | null>(null);
-  const [resumeFileName, setResumeFileName] = useState("");
   const [resumeHints, setResumeHints] = useState<ExtractedPersonaHints | null>(null);
 
   const form = useForm<PersonaForm>({
@@ -83,9 +82,10 @@ export function Onboarding() {
     mode: "onChange",
   });
 
-  function handleResumeExtracted(result: ExtractedResume, filename: string) {
+  // The filename was only ever used to label a resume version; nothing records
+  // one now.
+  function handleResumeExtracted(result: ExtractedResume, _filename: string) {
     setMasterResume(result.document);
-    setResumeFileName(filename);
     setResumeHints(result.persona);
 
     const { persona: hints } = result;
@@ -156,13 +156,7 @@ export function Onboarding() {
           : {}),
       });
       if (masterResume && persona.id) {
-        await updateResume.mutateAsync({
-          id: persona.id,
-          data: {
-            document: masterResume,
-            note: resumeFileName ? `Imported from ${resumeFileName}` : "Imported during onboarding",
-          },
-        });
+        await updateResume.mutateAsync({ id: persona.id, data: { document: masterResume } });
       }
       navigate("/jobs");
     } catch (problem) {

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { usePersonaResume, usePersonaResumeVersions, useUpdatePersonaResume } from "@/api/resumes";
+import { usePersonaResume, useUpdatePersonaResume } from "@/api/resumes";
 import { FormSection } from "@/components/form-section";
 import { ResumeExperienceFields } from "@/components/persona/resume-experience-fields";
 import { ResumeSkillsFields } from "@/components/persona/resume-skills-fields";
@@ -14,12 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { EMPTY_RESUME, resumeFormSchema, type ResumeForm } from "@/lib/resume-schema";
-import type {
-  ExtractedResume,
-  ImportedResume,
-  ResumeDocument,
-  ResumeVersionSummary,
-} from "@/types";
+import type { ExtractedResume, ImportedResume, ResumeDocument } from "@/types";
 
 export function PersonaResumeForm({
   personaId,
@@ -31,7 +26,6 @@ export function PersonaResumeForm({
   onImported: (data: ExtractedResume, filename: string) => void;
 }) {
   const { data: resumeOut, isLoading } = usePersonaResume(personaId);
-  const { data: versions = [] } = usePersonaResumeVersions(personaId);
 
   if (isLoading || !resumeOut) return <Skeleton className="h-64 w-full rounded-xl" />;
 
@@ -40,7 +34,6 @@ export function PersonaResumeForm({
       key={personaId}
       personaId={personaId}
       initialDocument={resumeOut.document ?? EMPTY_RESUME}
-      versions={versions}
       imported={imported}
       onImported={onImported}
     />
@@ -50,13 +43,11 @@ export function PersonaResumeForm({
 function ResumeEditor({
   personaId,
   initialDocument,
-  versions,
   imported,
   onImported,
 }: {
   personaId: number;
   initialDocument: ResumeDocument;
-  versions: ResumeVersionSummary[];
   imported: ImportedResume | null;
   onImported: (data: ExtractedResume, filename: string) => void;
 }) {
@@ -64,24 +55,18 @@ function ResumeEditor({
 
   const form = useForm<ResumeForm>({
     resolver: zodResolver(resumeFormSchema),
-    defaultValues: { document: initialDocument, note: "" },
+    defaultValues: { document: initialDocument },
   });
 
   useEffect(() => {
     if (!imported) return;
-    form.reset(
-      {
-        document: imported.data.document,
-        note: `Imported from ${imported.filename}`,
-      },
-      { keepDefaultValues: true },
-    );
+    form.reset({ document: imported.data.document }, { keepDefaultValues: true });
   }, [imported, form]);
 
   const submit = form.handleSubmit(async (values) => {
     await updateResume.mutateAsync({ id: personaId, data: values });
-    form.reset({ document: values.document, note: "" });
-    toast.success("Saved as a new version.");
+    form.reset({ document: values.document });
+    toast.success("Resume saved.");
   });
 
   const { control, register, formState } = form;
@@ -160,36 +145,7 @@ function ResumeEditor({
         <ResumeSkillsFields control={control} register={register} />
       </FormSection>
 
-      <SaveBar
-        dirty={formState.isDirty}
-        saving={updateResume.isPending}
-        label="Save version"
-        allowCleanSubmit
-        extra={
-          <Input
-            className="w-72"
-            placeholder="What changed? e.g. Added the Stripe role"
-            {...register("note")}
-          />
-        }
-      />
-
-      {versions.length > 0 && (
-        <FormSection
-          title="History"
-          hint="Saving never overwrites. Every application records which version it used."
-        >
-          <ul className="space-y-1 text-sm">
-            {versions.map((version) => (
-              <li key={version.id} className="flex gap-3 text-muted-foreground">
-                <span className="tabular-nums">#{version.id}</span>
-                <span>{new Date(version.created_at).toLocaleString()}</span>
-                <span>{version.note}</span>
-              </li>
-            ))}
-          </ul>
-        </FormSection>
-      )}
+      <SaveBar dirty={formState.isDirty} saving={updateResume.isPending} label="Save resume" />
     </form>
   );
 }

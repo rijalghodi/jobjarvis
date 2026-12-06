@@ -81,7 +81,6 @@ export const resumeSchema = z.object({
 
 export const resumeFormSchema = z.object({
   document: resumeSchema,
-  note: z.string(),
 });
 
 export type ResumeForm = z.infer<typeof resumeFormSchema>;
