@@ -23,7 +23,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageLayout } from "@/layouts/page-layout";
 import { api } from "@/lib/api";
-import type { Board, ModelChoice, ProviderName, ResumeTemplate, ScrapeRun, Settings } from "@/types";
+import type {
+  Board,
+  ModelChoice,
+  ProviderName,
+  ResumeTemplate,
+  ScrapeRun,
+  Settings,
+} from "@/types";
 
 const SECTIONS = [
   { id: "general", label: "General", icon: Clock },
@@ -213,7 +220,6 @@ function General({ settings, save }: { settings: Settings; save: Save }) {
               )}
             />
           </Field>
-
         </div>
       </Panel>
 
@@ -477,7 +483,9 @@ function Boards() {
               variant="outline"
               size="sm"
               onClick={async () => {
-                await api.patch(`/settings/boards/${board.id}`, { active: !board.active });
+                await api.patch(`/settings/boards/${board.id}`, {
+                  active: !board.active,
+                });
                 await load();
               }}
             >
@@ -512,7 +520,10 @@ function Templates() {
     body.append("name", name);
     body.append("file", file);
 
-    const response = await fetch("/api/templates/import", { method: "POST", body });
+    const response = await fetch("/api/templates/import", {
+      method: "POST",
+      body,
+    });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
       setError(typeof detail.detail === "string" ? detail.detail : "Import failed.");
@@ -542,7 +553,9 @@ function Templates() {
               variant="link"
               size="sm"
               onClick={() => {
-                fetch(`/api/templates/${template.name}/preview`, { method: "POST" })
+                fetch(`/api/templates/${template.name}/preview`, {
+                  method: "POST",
+                })
                   .then(async (response) =>
                     response.ok
                       ? window.open(URL.createObjectURL(await response.blob()), "_blank")
@@ -563,7 +576,9 @@ function Templates() {
                 aria-label={`Remove ${template.name}`}
                 className="text-muted-foreground hover:text-destructive"
                 onClick={async () => {
-                  await fetch(`/api/templates/${template.name}`, { method: "DELETE" });
+                  await fetch(`/api/templates/${template.name}`, {
+                    method: "DELETE",
+                  });
                   await load();
                 }}
               >
@@ -627,7 +642,9 @@ function Activity() {
       });
       await load();
     } catch (problem) {
-      toast.error(problem instanceof Error ? problem.message : "Scrape failed.", { id: running });
+      toast.error(problem instanceof Error ? problem.message : "Scrape failed.", {
+        id: running,
+      });
     } finally {
       setBusy(false);
     }

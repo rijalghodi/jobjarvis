@@ -18,15 +18,13 @@ export const personaKeys = {
 // Fetch functions
 const getPersonas = () => api.get<Persona[]>("/personas");
 const getPersona = (id: number) => api.get<Persona>(`/personas/${id}`);
-const createPersona = (data: PersonaCreateInput) =>
-  api.post<Persona>("/personas", data);
+const createPersona = (data: PersonaCreateInput) => api.post<Persona>("/personas", data);
 const updatePersona = (id: number, data: PersonaUpdateInput) =>
   api.put<Persona>(`/personas/${id}`, data);
 const deletePersona = (id: number) => api.delete(`/personas/${id}`);
 
 // Hooks
-export const usePersonas = () =>
-  useQuery({ queryKey: personaKeys.lists(), queryFn: getPersonas });
+export const usePersonas = () => useQuery({ queryKey: personaKeys.lists(), queryFn: getPersonas });
 
 export const usePersona = (id: number) =>
   useQuery({
@@ -49,8 +47,7 @@ export const useCreatePersona = () => {
 export const useUpdatePersona = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: PersonaUpdateInput }) =>
-      updatePersona(id, data),
+    mutationFn: ({ id, data }: { id: number; data: PersonaUpdateInput }) => updatePersona(id, data),
     onSuccess: (saved) => {
       qc.setQueryData(personaKeys.detail(saved.id), saved);
       qc.invalidateQueries({ queryKey: personaKeys.lists() });

@@ -33,10 +33,7 @@ export function ThemeToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(next) => setTheme(next as Theme)}
-        >
+        <DropdownMenuRadioGroup value={theme} onValueChange={(next) => setTheme(next as Theme)}>
           {OPTIONS.map(({ value, label, icon: ItemIcon }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               <ItemIcon />

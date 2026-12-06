@@ -21,8 +21,16 @@ import type { ImportedResume, Persona } from "@/types";
 
 const CONTACT_FIELDS = [
   { key: "phone", label: "Phone", placeholder: "e.g. +62 812 3456 7890" },
-  { key: "linkedin_url", label: "LinkedIn", placeholder: "e.g. linkedin.com/in/yourname" },
-  { key: "current_country", label: "Country you live in", placeholder: "e.g. Indonesia" },
+  {
+    key: "linkedin_url",
+    label: "LinkedIn",
+    placeholder: "e.g. linkedin.com/in/yourname",
+  },
+  {
+    key: "current_country",
+    label: "Country you live in",
+    placeholder: "e.g. Indonesia",
+  },
   { key: "current_city", label: "City", placeholder: "e.g. Jakarta" },
   {
     key: "current_title",
@@ -63,9 +71,12 @@ export function PersonaScreeningForm({
     if (!imported) return;
     const hints = imported.data.persona;
     if (hints.phone) form.setValue("phone", hints.phone, { shouldDirty: true });
-    if (hints.linkedin_url) form.setValue("linkedin_url", hints.linkedin_url, { shouldDirty: true });
+    if (hints.linkedin_url)
+      form.setValue("linkedin_url", hints.linkedin_url, { shouldDirty: true });
     if (hints.current_title) {
-      form.setValue("current_title", hints.current_title, { shouldDirty: true });
+      form.setValue("current_title", hints.current_title, {
+        shouldDirty: true,
+      });
     }
     if (hints.languages.length > 0) {
       form.setValue("languages", hints.languages, { shouldDirty: true });
@@ -126,11 +137,7 @@ export function PersonaScreeningForm({
               </Select>
             )}
           />
-          <CheckboxField
-            control={control}
-            name="open_to_relocation"
-            label="Open to relocation"
-          />
+          <CheckboxField control={control} name="open_to_relocation" label="Open to relocation" />
           <CheckboxField
             control={control}
             name="willing_to_travel"
@@ -170,11 +177,7 @@ export function PersonaScreeningForm({
       </FormSection>
 
       <FormSection title="Languages" hint="The ones you speak fluently.">
-        <TagField
-          control={control}
-          name="languages"
-          placeholder="e.g. Indonesian, English"
-        />
+        <TagField control={control} name="languages" placeholder="e.g. Indonesian, English" />
       </FormSection>
 
       <SaveBar dirty={formState.isDirty} saving={updatePersona.isPending} />

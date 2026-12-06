@@ -12,8 +12,7 @@ export const templateKeys = {
 
 // Fetch functions
 const getTemplates = () => api.get<ResumeTemplate[]>("/templates");
-const getTemplate = (name: string) =>
-  api.get<ResumeTemplate>(`/templates/${name}`);
+const getTemplate = (name: string) => api.get<ResumeTemplate>(`/templates/${name}`);
 
 // Hooks
 export const useTemplates = () =>

@@ -36,9 +36,7 @@ function stored(): Theme {
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(stored);
-  const [systemDark, setSystemDark] = useState(
-    () => window.matchMedia(QUERY).matches,
-  );
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia(QUERY).matches);
 
   useEffect(() => {
     const media = window.matchMedia(QUERY);
@@ -47,8 +45,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener("change", listen);
   }, []);
 
-  const resolved: "light" | "dark" =
-    theme === "system" ? (systemDark ? "dark" : "light") : theme;
+  const resolved: "light" | "dark" = theme === "system" ? (systemDark ? "dark" : "light") : theme;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -63,14 +60,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState(next);
   }, []);
 
-  const value = useMemo(
-    () => ({ theme, resolved, setTheme }),
-    [theme, resolved, setTheme],
-  );
+  const value = useMemo(() => ({ theme, resolved, setTheme }), [theme, resolved, setTheme]);
 
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeState {

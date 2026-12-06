@@ -1,9 +1,4 @@
-import {
-  Controller,
-  type Control,
-  type FieldPathByValue,
-  type FieldValues,
-} from "react-hook-form";
+import { Controller, type Control, type FieldPathByValue, type FieldValues } from "react-hook-form";
 
 import { TagInput } from "@/components/tag-input";
 import { Checkbox } from "@/components/ui/checkbox";

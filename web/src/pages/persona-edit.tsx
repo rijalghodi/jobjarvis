@@ -43,11 +43,7 @@ export function PersonaEdit({ backTo }: { backTo?: string } = {}) {
         title={persona.name}
         description="Each tab saves on its own."
         actions={
-          <ResumePdfUpload
-            compact
-            label="Import resume (PDF)"
-            onExtracted={handleImported}
-          />
+          <ResumePdfUpload compact label="Import resume (PDF)" onExtracted={handleImported} />
         }
       >
         <Tabs defaultValue="preferences">

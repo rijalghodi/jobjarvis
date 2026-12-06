@@ -30,9 +30,7 @@ function ChoiceButton({
         <span className="block font-medium">{choice.label}</span>
         {choice.hint && (
           <span
-            className={`block text-xs font-normal ${
-              active ? "text-primary/70" : "text-muted-foreground"
-            }`}
+            className={`block text-xs font-normal ${active ? "text-primary/70" : "text-muted-foreground"}`}
           >
             {choice.hint}
           </span>

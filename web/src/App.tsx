@@ -60,10 +60,7 @@ function Shell() {
         <Route path="/jobs/:jobId/review" element={<Review />} />
         <Route path="/applications" element={<Applications />} />
         <Route path="/personas" element={<Personas />} />
-        <Route
-          path="/personas/:personaId"
-          element={<PersonaEdit backTo="/personas" />}
-        />
+        <Route path="/personas/:personaId" element={<PersonaEdit backTo="/personas" />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </AppLayout>

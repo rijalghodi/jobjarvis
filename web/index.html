@@ -10,13 +10,12 @@
       // after hydration means one frame of the wrong theme on every load.
       (function () {
         try {
-          var stored = localStorage.getItem('jobjarvis.theme') || 'system';
+          var stored = localStorage.getItem("jobjarvis.theme") || "system";
           var dark =
-            stored === 'dark' ||
-            (stored === 'system' &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', dark);
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            stored === "dark" ||
+            (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
         } catch (error) {
           /* private mode with no storage: fall through to the light default */
         }

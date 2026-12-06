@@ -56,14 +56,23 @@ export const resumeSchema = z.object({
     }),
   ),
   certifications: z.array(
-    z.object({ name: z.string(), issuer: z.string(), date: z.string(), url: z.string() }),
+    z.object({
+      name: z.string(),
+      issuer: z.string(),
+      date: z.string(),
+      url: z.string(),
+    }),
   ),
   languages: z.array(z.object({ name: z.string(), level: z.string() })),
   extra_sections: z.array(
     z.object({
       title: z.string(),
       entries: z.array(
-        z.object({ heading: z.string(), detail: z.string(), bullets: z.array(z.string()) }),
+        z.object({
+          heading: z.string(),
+          detail: z.string(),
+          bullets: z.array(z.string()),
+        }),
       ),
     }),
   ),
@@ -79,7 +88,14 @@ export type ResumeForm = z.infer<typeof resumeFormSchema>;
 
 export const EMPTY_RESUME: ResumeDocument = {
   schema_version: 1,
-  basics: { name: "", headline: "", email: "", phone: "", location: "", links: [] },
+  basics: {
+    name: "",
+    headline: "",
+    email: "",
+    phone: "",
+    location: "",
+    links: [],
+  },
   summary: "",
   experience: [],
   education: [],
@@ -88,5 +104,13 @@ export const EMPTY_RESUME: ResumeDocument = {
   certifications: [],
   languages: [],
   extra_sections: [],
-  order: ["summary", "experience", "skills", "education", "projects", "certifications", "languages"],
+  order: [
+    "summary",
+    "experience",
+    "skills",
+    "education",
+    "projects",
+    "certifications",
+    "languages",
+  ],
 };

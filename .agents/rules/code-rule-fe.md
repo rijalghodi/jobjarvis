@@ -18,6 +18,7 @@
 - If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it.
 - If a shadcn component exists, use it without overriding unless a deliberate adjustment is needed.
 - Use `lucide-react` for icons.
+- Use `cn()` from `@/libs/utils` to concat component classes with condition.
 - Style with Tailwind classes. Write custom CSS only when Tailwind cannot express it.
 - Use `motion` mindfully for subtle micro-interactions that enhance UX.
 - Make components reusable and composable.
@@ -59,8 +60,7 @@
   const getItems = () => api.get<Item[]>("/items");
   const deleteItem = (id: number) => api.delete(`/items/${id}`);
 
-  export const useItems = () =>
-    useQuery({ queryKey: itemKeys.lists(), queryFn: getItems });
+  export const useItems = () => useQuery({ queryKey: itemKeys.lists(), queryFn: getItems });
 
   export const useDeleteItem = () => {
     const qc = useQueryClient();

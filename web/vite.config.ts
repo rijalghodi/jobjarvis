@@ -13,10 +13,9 @@ export default defineConfig({
     options: { denyWarnings: true, typeAware: true, typeCheck: true },
   },
   fmt: {
-    printWidth: 120,
-    tabWidth: 4,
-    singleQuote: true,
-    ignorePatterns: ["**/*.md", "resources/views/**"],
+    printWidth: 100,
+    tabWidth: 2,
+    ignorePatterns: ["public/**"],
   },
   server: {
     port: 5173,

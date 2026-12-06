@@ -36,7 +36,7 @@ export type Persona = {
 
 export type Job = {
   id: number;
-  source: 'greenhouse' | 'lever';
+  source: "greenhouse" | "lever";
   external_id: string;
   fingerprint: string;
   title: string;
@@ -51,7 +51,7 @@ export type Job = {
   /** "year" or "hour" when the board says; null when it does not. */
   salary_period: string | null;
   remote: boolean;
-  status: 'active' | 'expired';
+  status: "active" | "expired";
   first_seen: string;
   last_seen: string;
   posted_at: string | null;
@@ -154,7 +154,7 @@ export type Application = {
   resume_template_name: string;
   resume_pdf_path: string | null;
   cover_letter: string | null;
-  status: 'prepared' | 'submitted' | 'rejected' | 'interview' | 'offer';
+  status: "prepared" | "submitted" | "rejected" | "interview" | "offer";
   auto: boolean;
   score: number | null;
   notes: string;
@@ -162,7 +162,7 @@ export type Application = {
   submitted_at: string | null;
 };
 
-export type ProviderName = 'anthropic' | 'openai';
+export type ProviderName = "anthropic" | "openai";
 
 export type Provider = {
   name: ProviderName;
@@ -183,7 +183,7 @@ export type Settings = {
 
 export type Board = {
   id: number;
-  source: 'greenhouse' | 'lever';
+  source: "greenhouse" | "lever";
   token: string;
   label: string;
   active: boolean;

@@ -1,12 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, isValidId } from "@/api/client";
-import type {
-  ExtractedResume,
-  ResumeDocument,
-  ResumeOut,
-  ResumeVersionSummary,
-} from "@/types";
+import type { ExtractedResume, ResumeDocument, ResumeOut, ResumeVersionSummary } from "@/types";
 
 export type ResumePayload = {
   document: ResumeDocument;
@@ -17,13 +12,11 @@ export type ResumePayload = {
 export const resumeKeys = {
   all: ["resumes"] as const,
   detail: (personaId: number) => [...resumeKeys.all, personaId] as const,
-  versions: (personaId: number) =>
-    [...resumeKeys.detail(personaId), "versions"] as const,
+  versions: (personaId: number) => [...resumeKeys.detail(personaId), "versions"] as const,
 };
 
 // Fetch functions
-const getPersonaResume = (personaId: number) =>
-  api.get<ResumeOut>(`/personas/${personaId}/resume`);
+const getPersonaResume = (personaId: number) => api.get<ResumeOut>(`/personas/${personaId}/resume`);
 const getPersonaResumeVersions = (personaId: number) =>
   api.get<ResumeVersionSummary[]>(`/personas/${personaId}/resume/versions`);
 const updatePersonaResume = (personaId: number, data: ResumePayload) =>

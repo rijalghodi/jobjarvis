@@ -4,11 +4,7 @@ import { useEffect } from "react";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import {
-  usePersonaResume,
-  usePersonaResumeVersions,
-  useUpdatePersonaResume,
-} from "@/api/resumes";
+import { usePersonaResume, usePersonaResumeVersions, useUpdatePersonaResume } from "@/api/resumes";
 import { TagField } from "@/components/form-fields";
 import { FormField, FormSection } from "@/components/form-section";
 import { ResumePdfUpload } from "@/components/resume-pdf-upload";
@@ -30,7 +26,11 @@ const BASICS_FIELDS = [
   { key: "headline", label: "Headline", placeholder: "e.g. Backend Engineer" },
   { key: "email", label: "Email", placeholder: "e.g. you@example.com" },
   { key: "phone", label: "Phone", placeholder: "e.g. +62 812 0000 0000" },
-  { key: "location", label: "Location", placeholder: "e.g. Jakarta, Indonesia" },
+  {
+    key: "location",
+    label: "Location",
+    placeholder: "e.g. Jakarta, Indonesia",
+  },
 ] as const;
 
 export function PersonaResumeForm({
@@ -79,8 +79,14 @@ function ResumeEditor({
     defaultValues: { document: initialDocument, note: "" },
   });
 
-  const experience = useFieldArray({ control: form.control, name: "document.experience" });
-  const skills = useFieldArray({ control: form.control, name: "document.skills" });
+  const experience = useFieldArray({
+    control: form.control,
+    name: "document.experience",
+  });
+  const skills = useFieldArray({
+    control: form.control,
+    name: "document.skills",
+  });
 
   useEffect(() => {
     if (!imported) return;

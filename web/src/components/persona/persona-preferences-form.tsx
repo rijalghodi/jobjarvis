@@ -94,22 +94,12 @@ export function PersonaPreferencesForm({
         <FieldError message={formState.errors.name?.message} />
       </FormSection>
 
-      <FormSection
-        title="Role keywords"
-        hint="The largest part of the match score."
-      >
-        <TagField
-          control={control}
-          name="role_keywords"
-          placeholder="e.g. backend engineer"
-        />
+      <FormSection title="Role keywords" hint="The largest part of the match score.">
+        <TagField control={control} name="role_keywords" placeholder="e.g. backend engineer" />
         <FieldError message={formState.errors.role_keywords?.message} />
       </FormSection>
 
-      <FormSection
-        title="Seniority"
-        hint="Empty means seniority is not scored at all."
-      >
+      <FormSection title="Seniority" hint="Empty means seniority is not scored at all.">
         <TagField
           control={control}
           name="seniority"
@@ -134,12 +124,7 @@ export function PersonaPreferencesForm({
           placeholder="e.g. Jakarta"
           suggestions={LOCATION_SUGGESTIONS}
         />
-        <CheckboxField
-          control={control}
-          name="remote_only"
-          label="Only remote"
-          className="mt-3"
-        />
+        <CheckboxField control={control} name="remote_only" label="Only remote" className="mt-3" />
       </FormSection>
 
       <FormSection

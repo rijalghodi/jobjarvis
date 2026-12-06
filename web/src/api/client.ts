@@ -4,9 +4,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = init?.body instanceof FormData;
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: isFormData
-      ? init?.headers
-      : { "Content-Type": "application/json", ...init?.headers },
+    headers: isFormData ? init?.headers : { "Content-Type": "application/json", ...init?.headers },
   });
 
   if (!res.ok) {
@@ -15,9 +13,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const body = JSON.parse(text);
       if (body?.detail) {
         throw new Error(
-          typeof body.detail === "string"
-            ? body.detail
-            : JSON.stringify(body.detail),
+          typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail),
         );
       }
     } catch (error) {
@@ -42,8 +38,7 @@ export const api = Object.assign(request, {
   patch: <T>(path: string, body: unknown) =>
     request<T>(path, { method: "PATCH", body: JSON.stringify(body) }),
   delete: (path: string) => request<void>(path, { method: "DELETE" }),
-  upload: <T>(path: string, body: FormData) =>
-    request<T>(path, { method: "POST", body }),
+  upload: <T>(path: string, body: FormData) => request<T>(path, { method: "POST", body }),
 });
 
 export const isValidId = (id: number): boolean => Number.isFinite(id) && id > 0;

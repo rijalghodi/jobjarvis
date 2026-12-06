@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}/web\" && { yarn format && yarn lint:fix; } || true",
+            "statusMessage": "Formatting and linting web/",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

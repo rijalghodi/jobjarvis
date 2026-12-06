@@ -49,7 +49,11 @@ export function PersonaAutoForm({ persona }: { persona: Persona }) {
               value={field.value ? "on" : "off"}
               onChange={(next) => field.onChange(next === "on")}
               options={[
-                { value: "off", label: "Manual", hint: "Review everything before it is sent" },
+                {
+                  value: "off",
+                  label: "Manual",
+                  hint: "Review everything before it is sent",
+                },
                 {
                   value: "on",
                   label: "Auto",
@@ -64,10 +68,7 @@ export function PersonaAutoForm({ persona }: { persona: Persona }) {
       <FormSection title="Limits">
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField
-              label="Minimum score"
-              error={formState.errors.auto_min_score?.message}
-            >
+            <FormField label="Minimum score" error={formState.errors.auto_min_score?.message}>
               <Input
                 type="number"
                 className="w-32"
@@ -96,8 +97,8 @@ export function PersonaAutoForm({ persona }: { persona: Persona }) {
           />
 
           <p className="text-xs text-muted-foreground">
-            Any posting with a question your answer bank cannot cover drops back to manual,
-            whatever these say.
+            Any posting with a question your answer bank cannot cover drops back to manual, whatever
+            these say.
           </p>
         </div>
       </FormSection>

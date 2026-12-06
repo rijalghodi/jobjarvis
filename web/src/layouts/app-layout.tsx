@@ -13,13 +13,7 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppLayout({
-  children,
-  nav = true,
-}: {
-  children: ReactNode;
-  nav?: boolean;
-}) {
+export function AppLayout({ children, nav = true }: { children: ReactNode; nav?: boolean }) {
   const { pathname } = useLocation();
 
   return (
