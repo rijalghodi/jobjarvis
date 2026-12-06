@@ -1,8 +1,9 @@
 """SQLite engine, session handling, and first-run setup.
 
 There is no migration tool. `create_all` creates missing tables and never alters
-an existing one, so a schema change means migrating fresh: `jobjarvis reset`.
-That is affordable while jobs are re-scrapable and no real application exists.
+an existing one, so a changed field has to be applied by hand - see
+migrations/README.md. Starting over with `jobjarvis reset` is the other option,
+affordable only while jobs are re-scrapable and no real application exists.
 """
 
 from __future__ import annotations
