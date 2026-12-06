@@ -3,12 +3,13 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useUpdatePersona } from "@/api/personas";
-import { ChoiceOne } from "@/components/choice-group";
 import { CheckboxField } from "@/components/form-fields";
-import { FormField, FormSection } from "@/components/form-section";
+import { FormSection } from "@/components/form-section";
 import { SaveBar } from "@/components/save-bar";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { autoSchema, type AutoForm } from "@/lib/persona-schema";
+import { RadioGroupInput } from "@/components/ui/radio-group-input";
+import { AUTO_APPLY_OPTIONS, autoSchema, type AutoForm } from "@/lib/persona-schema";
 import type { Persona } from "@/types";
 
 export function PersonaAutoForm({ persona }: { persona: Persona }) {
@@ -34,6 +35,7 @@ export function PersonaAutoForm({ persona }: { persona: Persona }) {
   });
 
   const { control, register, formState } = form;
+  const { errors } = formState;
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -41,54 +43,52 @@ export function PersonaAutoForm({ persona }: { persona: Persona }) {
         title="Auto apply"
         hint="Off by default, and per persona. These are real applications sent under your real name."
       >
-        <Controller
-          control={control}
-          name="auto_apply"
-          render={({ field }) => (
-            <ChoiceOne
-              value={field.value ? "on" : "off"}
-              onChange={(next) => field.onChange(next === "on")}
-              options={[
-                {
-                  value: "off",
-                  label: "Manual",
-                  hint: "Review everything before it is sent",
-                },
-                {
-                  value: "on",
-                  label: "Auto",
-                  hint: "Apply without asking, within the limits below",
-                },
-              ]}
-            />
-          )}
-        />
+        <Field>
+          {/* A boolean on the wire, two options on screen: the mapping lives here
+              so the radio group stays a plain list of strings. */}
+          <Controller
+            control={control}
+            name="auto_apply"
+            render={({ field }) => (
+              <RadioGroupInput
+                options={AUTO_APPLY_OPTIONS}
+                value={field.value ? "on" : "off"}
+                onChange={(next) => field.onChange(next === "on")}
+                variant="card"
+                className="grid gap-3 sm:grid-cols-2"
+              />
+            )}
+          />
+        </Field>
       </FormSection>
 
       <FormSection title="Limits">
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Minimum score" error={formState.errors.auto_min_score?.message}>
+        <FieldGroup>
+          <FieldGroup className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={Boolean(errors.auto_min_score)}>
+              <FieldLabel htmlFor="auto-min-score">Minimum score</FieldLabel>
               <Input
+                id="auto-min-score"
                 type="number"
-                className="w-32"
                 placeholder="e.g. 80"
+                aria-invalid={Boolean(errors.auto_min_score)}
                 {...register("auto_min_score", { valueAsNumber: true })}
               />
-            </FormField>
+              <FieldError errors={[errors.auto_min_score]} />
+            </Field>
 
-            <FormField
-              label="Applications per day"
-              error={formState.errors.auto_daily_cap?.message}
-            >
+            <Field data-invalid={Boolean(errors.auto_daily_cap)}>
+              <FieldLabel htmlFor="auto-daily-cap">Applications per day</FieldLabel>
               <Input
+                id="auto-daily-cap"
                 type="number"
-                className="w-32"
                 placeholder="e.g. 5"
+                aria-invalid={Boolean(errors.auto_daily_cap)}
                 {...register("auto_daily_cap", { valueAsNumber: true })}
               />
-            </FormField>
-          </div>
+              <FieldError errors={[errors.auto_daily_cap]} />
+            </Field>
+          </FieldGroup>
 
           <CheckboxField
             control={control}
@@ -96,11 +96,11 @@ export function PersonaAutoForm({ persona }: { persona: Persona }) {
             label="Send cover letters without reading them first"
           />
 
-          <p className="text-xs text-muted-foreground">
+          <FieldDescription>
             Any posting with a question your answer bank cannot cover drops back to manual, whatever
             these say.
-          </p>
-        </div>
+          </FieldDescription>
+        </FieldGroup>
       </FormSection>
 
       <SaveBar dirty={formState.isDirty} saving={updatePersona.isPending} />

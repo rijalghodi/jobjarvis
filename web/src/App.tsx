@@ -30,7 +30,7 @@ export function App() {
       <ThemeProvider>
         <TooltipProvider>
           <Shell />
-          <Toaster position="bottom-right" />
+          <Toaster position="bottom-right" richColors />
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>

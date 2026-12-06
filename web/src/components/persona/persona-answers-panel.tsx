@@ -4,8 +4,9 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useCreatePersonaAnswer, usePersonaAnswers } from "@/api/answers";
-import { FormField, FormSection } from "@/components/form-section";
+import { FormSection } from "@/components/form-section";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { answerSchema, type AnswerForm } from "@/lib/persona-schema";
@@ -26,6 +27,7 @@ export function PersonaAnswersPanel({ personaId }: { personaId: number }) {
   });
 
   const { register, formState } = form;
+  const { errors } = formState;
 
   return (
     <div className="space-y-4">
@@ -34,24 +36,32 @@ export function PersonaAnswersPanel({ personaId }: { personaId: number }) {
           title="Answer bank"
           hint="Postings ask the same things over and over. Answer once; it is reused forever."
         >
-          <div className="space-y-3">
-            <FormField label="Question" error={formState.errors.question?.message}>
+          <FieldGroup>
+            <Field data-invalid={Boolean(errors.question)}>
+              <FieldLabel htmlFor="answer-question">Question</FieldLabel>
               <Input
+                id="answer-question"
                 placeholder="e.g. Do you require visa sponsorship?"
+                aria-invalid={Boolean(errors.question)}
                 {...register("question")}
               />
-            </FormField>
-            <FormField label="Answer">
+              <FieldError errors={[errors.question]} />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor="answer-answer">Answer</FieldLabel>
               <Textarea
+                id="answer-answer"
                 className="min-h-20"
                 placeholder="e.g. No — I hold permanent residency."
                 {...register("answer")}
               />
-            </FormField>
-            <Button type="submit" disabled={createAnswer.isPending}>
+            </Field>
+
+            <Button type="submit" className="w-fit" disabled={createAnswer.isPending}>
               <Plus /> Save answer
             </Button>
-          </div>
+          </FieldGroup>
         </FormSection>
       </form>
 

@@ -189,7 +189,7 @@
 //           {/* Center readout, taps here edit the mode instead of moving the knob */}
 //           <div
 //             onPointerDown={(event) => event.stopPropagation()}
-//             className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 cursor-default flex-col items-center gap-2"
+//             className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center gap-2"
 //           >
 //             <div className="flex items-center">
 //               {(["hour", "minute"] as const).map((segment, index) => (

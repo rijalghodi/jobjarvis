@@ -1,15 +1,6 @@
 import { z } from "zod";
 
-export const SENIORITY_OPTIONS = [
-  "Intern",
-  "Junior",
-  "Mid",
-  "Senior",
-  "Staff",
-  "Lead",
-  "Principal",
-  "Manager",
-];
+export const SENIORITY_OPTIONS = ["Entry level", "Mid level", "Senior level", "Leadership"];
 
 export const JOB_TYPES = [
   { value: "Full-time", label: "Full-time", hint: "Permanent employment" },
@@ -59,16 +50,11 @@ export const NOTICE_PERIODS = [
  * rest are "not applicable" rather than "missing", and are scored as such.
  */
 export const personaSchema = z.object({
-  name: z.string().trim().min(1, "Give the hunt a name."),
   role_keywords: z.array(z.string()).min(1, "At least one keyword, or nothing can be scored."),
   seniority: z.array(z.string()),
   job_types: z.array(z.string()),
   locations: z.array(z.string()),
   remote_only: z.boolean(),
-  /** Two floors: an hourly rate and a yearly salary are not the same number. */
-  salary_floor_yearly: z.number().int().positive().nullable(),
-  salary_floor_hourly: z.number().int().positive().nullable(),
-  currency: z.string().trim().min(1, "A currency code, e.g. USD."),
   include_keywords: z.array(z.string()),
   exclude_keywords: z.array(z.string()),
   exclude_companies: z.array(z.string()),
@@ -77,24 +63,17 @@ export const personaSchema = z.object({
 export type PersonaForm = z.infer<typeof personaSchema>;
 
 export const BLANK_PERSONA: PersonaForm = {
-  name: "",
   role_keywords: [],
   seniority: [],
   job_types: [],
   locations: [],
   remote_only: false,
-  salary_floor_yearly: null,
-  salary_floor_hourly: null,
-  currency: "USD",
   include_keywords: [],
   exclude_keywords: [],
   exclude_companies: [],
 };
 
-export const preferencesSchema = personaSchema.extend({
-  resume_template_name: z.string(),
-});
-
+export const preferencesSchema = personaSchema;
 export type PreferencesForm = z.infer<typeof preferencesSchema>;
 
 /** Everything an application form asks that is a value, not a sentence.
@@ -117,6 +96,8 @@ export const screeningSchema = z.object({
   current_title: z.string().trim(),
   current_salary_yearly: z.number().int().positive().nullable(),
   current_salary_hourly: z.number().int().positive().nullable(),
+  salary_floor_yearly: z.number().int().positive().nullable(),
+  salary_floor_hourly: z.number().int().positive().nullable(),
 });
 
 export type ScreeningForm = z.infer<typeof screeningSchema>;
@@ -127,6 +108,11 @@ export const answerSchema = z.object({
 });
 
 export type AnswerForm = z.infer<typeof answerSchema>;
+
+export const AUTO_APPLY_OPTIONS = [
+  { value: "off", label: "Manual", hint: "Review everything before it is sent" },
+  { value: "on", label: "Auto", hint: "Apply without asking, within the limits below" },
+];
 
 export const autoSchema = z.object({
   auto_apply: z.boolean(),

@@ -42,8 +42,8 @@ function ChoiceButton({
   );
 }
 
-function ChoiceLayout({ children }: { children: React.ReactNode }) {
-  return <div className="grid gap-2 sm:grid-cols-2">{children}</div>;
+function ChoiceLayout({ children, cols = 2 }: { children: React.ReactNode; cols?: number }) {
+  return <div className={`grid gap-2 sm:grid-cols-${cols}`}>{children}</div>;
 }
 
 /** Pick none, one or several from a fixed list. */
@@ -51,14 +51,19 @@ export function ChoiceGroup({
   options,
   value,
   onChange,
+  cols = 2,
 }: {
-  options: Choice[];
+  options: Choice[] | string[];
   value: string[];
   onChange: (next: string[]) => void;
+  cols?: number;
 }) {
+  const normalizedOptions: Choice[] = options.map((option) =>
+    typeof option === "string" ? { value: option, label: option } : option,
+  );
   return (
     <ChoiceLayout>
-      {options.map((choice) => {
+      {normalizedOptions.map((choice) => {
         const active = value.includes(choice.value);
         return (
           <ChoiceButton

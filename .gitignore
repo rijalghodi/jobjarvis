@@ -22,3 +22,5 @@ web/dist/
 
 # Package
 .pnpm-store/
+
+*.tsbuildinfo

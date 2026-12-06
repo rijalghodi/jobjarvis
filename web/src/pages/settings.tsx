@@ -31,6 +31,7 @@ import type {
   ScrapeRun,
   Settings,
 } from "@/types";
+import { RadioGroupInput } from "@/components/ui/radio-group-input";
 
 const SECTIONS = [
   { id: "general", label: "General", icon: Clock },
@@ -245,7 +246,7 @@ function Providers({ settings, save }: { settings: Settings; save: Save }) {
             <code>JOBJARVIS_LLM_PROVIDER</code>.
           </Notice>
         ) : (
-          <ChoiceOne
+          <RadioGroupInput
             value={settings.llm_provider}
             options={settings.providers.map((provider) => ({
               value: provider.name,
@@ -253,6 +254,8 @@ function Providers({ settings, save }: { settings: Settings; save: Save }) {
               hint: provider.has_api_key ? "key saved" : "no key yet",
             }))}
             onChange={(next) => save({ llm_provider: next as ProviderName })}
+            variant="card"
+            className="grid gap-3 sm:grid-cols-2"
           />
         )}
       </Panel>
