@@ -9,13 +9,13 @@
 
 ## Packages
 
-- Use `yarn` to install packages and `yarn dlx` to run one-off CLIs.
+- Use `pnpm` to install packages and `pnpm dlx` to run one-off CLIs.
 - Use `@/` alias for imports from `src/` and do not add `.js`, `.ts`, or `.tsx` suffixes to import paths. Example: `import { Button } from "@/components/ui/button";`
 
 ## UI
 
 - Use `shadcn/ui` components (Radix UI variant) first.
-- If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it.
+- If a shadcn component is missing, install it: `pnpm dlx shadcn@latest add <component>`. Do not hand-write it.
 - If a shadcn component exists, use it without overriding unless a deliberate adjustment is needed.
 - Use `lucide-react` for icons.
 - Use `cn()` from `@/libs/utils` to concat component classes with condition.

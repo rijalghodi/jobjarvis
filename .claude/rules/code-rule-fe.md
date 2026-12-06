@@ -9,13 +9,13 @@
 
 ## Packages
 
-- Use `yarn` to install packages and `yarn dlx` to run one-off CLIs.
+- Use `pnpm` to install packages and `pnpm dlx` to run one-off CLIs.
 - Use `@/` alias for imports from `src/` and do not add `.js`, `.ts`, or `.tsx` suffixes to import paths. Example: `import { Button } from "@/components/ui/button";`
 
 ## UI
 
 - Use `shadcn/ui` components (Radix UI variant) first.
-- If a shadcn component is missing, install it: `yarn dlx shadcn@latest add <component>`. Do not hand-write it.
+- If a shadcn component is missing, install it: `pnpm dlx shadcn@latest add <component>`. Do not hand-write it.
 - If a shadcn component exists, use it without overriding unless a deliberate adjustment is needed.
 - Use `lucide-react` for icons.
 - Use `cn()` from `@/libs/utils` to concat component classes with condition.
@@ -37,8 +37,7 @@
 
 - Use `react-hook-form` for form state and `zod` with `@hookform/resolvers/zod` for validation.
 - **Centralize schemas and option constants**: Keep Zod schemas, inferred form types, default values, and domain option lists (select options, tag suggestions) in `src/lib/*-schema.ts` — never scatter schemas or inline magic arrays inside JSX.
-- **Prefer `register()` over `<Controller>` for native inputs**: Use `{...form.register("field")}` (and `{ valueAsNumber: true }` for numeric inputs) on standard `<Input>` and `<Textarea>` elements. Reserve `<Controller>` for non-native controlled components (`Select`, `Checkbox`, `TagInput`, `ChoiceGroup`).
-- **Wrap repeated controlled inputs**: When a custom input + `<Controller>` pattern appears more than twice (e.g. `TagField`, `CheckboxField`, `MoneyField`), extract a thin typed field component instead of repeating `<Controller>` boilerplate.
+- Use `src/components/ui/field.tsx` for form layout and Controller from react-hook-form for controlled inputs. Avoid ad-hoc label/input markup.
 - **Preserve accurate `isDirty` state**: When populating a form from an external action (e.g. file import/extraction) before saving to the server, use `form.reset(values, { keepDefaultValues: true })` or `form.setValue(name, value, { shouldDirty: true })` so `formState.isDirty` stays `true` until saved.
 - Add informative placeholder text to all inputs; use `"****"` for password fields.
 

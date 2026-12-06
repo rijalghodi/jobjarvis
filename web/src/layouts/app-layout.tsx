@@ -20,7 +20,7 @@ export function AppLayout({ children, nav = true }: { children: ReactNode; nav?:
     <div className="min-h-screen bg-background text-foreground">
       {/* Pinned: the persona switcher and the nav are both things you reach for
           mid-scroll, and a 1,500-row list is a long way back to the top. */}
-      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+      <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md supports-backdrop-filter:bg-background/70">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
           <NavLink to="/jobs" className="font-semibold tracking-tight">
             JobJarvis

@@ -88,7 +88,7 @@ built, the frontend too — so there is nothing to orchestrate.
 | --- | --- | --- |
 | Python | 3.13 or newer | the app |
 | Node | 22 (20.19+ also works) | building the frontend |
-| Yarn | 1.x — the repo has a `yarn.lock` | building the frontend |
+| pnpm | 12 — the repo has a `pnpm-lock.yaml` | building the frontend |
 | Tectonic | any | rendering CVs to PDF, and nothing else |
 
 ### One-time setup
@@ -100,11 +100,11 @@ python3 -m venv .venv
 source .venv/bin/activate          # .venv\Scripts\activate on Windows
 pip install -e .
 
-cd web && yarn install && yarn build && cd ..
+cd web && pnpm install && pnpm build && cd ..
 ```
 
 `pip install -e .` puts the `jobjarvis` command on your PATH for as long as the
-virtualenv is active. `yarn build` writes `web/dist`, which the Python app serves;
+virtualenv is active. `pnpm build` writes `web/dist`, which the Python app serves;
 skip it and you get a working API with no interface.
 
 ### Start it
@@ -127,11 +127,11 @@ to the Python app:
 
 ```bash
 jobjarvis serve --reload           # :8000  — API, restarts on Python edits
-cd web && yarn dev                 # :5173  <- open this one
+cd web && pnpm dev                 # :5173  <- open this one
 ```
 
-Open **5173**, not 8000: in this mode 8000 serves whatever `yarn build` last wrote,
-which is almost certainly stale. Run `yarn build` again before going back to the
+Open **5173**, not 8000: in this mode 8000 serves whatever `pnpm build` last wrote,
+which is almost certainly stale. Run `pnpm build` again before going back to the
 single-process setup.
 
 ### Tectonic, for PDFs

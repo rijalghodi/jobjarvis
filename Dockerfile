@@ -3,10 +3,11 @@
 # ---- frontend ----
 FROM node:22-alpine AS web
 WORKDIR /web
-COPY web/package.json web/yarn.lock ./
-RUN yarn install --frozen-lockfile
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
+RUN corepack enable && corepack prepare pnpm@12.25.1 --activate \
+  && pnpm install --frozen-lockfile
 COPY web/ ./
-RUN yarn build
+RUN pnpm build
 
 # ---- app ----
 FROM python:3.13-slim
@@ -48,7 +49,7 @@ ENV JOBJARVIS_TECTONIC_CACHE=/srv/tectonic-cache
 RUN <<'WARM'
 set -eu
 mkdir -p /tmp/warm /srv/tectonic-cache
-cp -r /srv/templates/cv/default/. /tmp/warm/
+cp -r /srv/templates/resume/default/. /tmp/warm/
 cat > /tmp/warm/warm.tex <<'TEX'
 \documentclass[11pt,a4paper]{article}
 \usepackage{jobjarvis}
@@ -72,7 +73,7 @@ COPY --from=web /web/dist ./web/dist
 
 ENV JOBJARVIS_DATA=/srv/data \
     JOBJARVIS_WEB_DIST=/srv/web/dist \
-    JOBJARVIS_TEMPLATE_SOURCE=/srv/templates/cv
+    JOBJARVIS_TEMPLATE_SOURCE=/srv/templates/resume
 VOLUME ["/srv/data"]
 EXPOSE 8000
 

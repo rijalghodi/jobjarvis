@@ -282,7 +282,7 @@ function Result({ prepared }: { prepared: Prepared }) {
         <object
           data={prepared.pdf_url}
           type="application/pdf"
-          className="h-[620px] w-full border-b border-border bg-muted"
+          className="h-155 w-full border-b border-border bg-muted"
         >
           <p className="p-5 text-sm text-muted-foreground">
             Your browser will not display the PDF inline.{" "}

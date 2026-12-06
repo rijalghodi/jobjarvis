@@ -6,9 +6,10 @@ import { toast } from "sonner";
 import { useUpdatePersona } from "@/api/personas";
 import { useTemplates } from "@/api/templates";
 import { CheckboxField, TagField } from "@/components/form-fields";
-import { FieldError, FormField, FormSection } from "@/components/form-section";
+import { FormSection } from "@/components/form-section";
 import { MoneyField } from "@/components/money-field";
 import { SaveBar } from "@/components/save-bar";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -85,101 +86,153 @@ export function PersonaPreferencesForm({
     toast.success("Preferences saved.");
   });
 
-  const { control, register, formState } = form;
+  const { control, formState } = form;
+  const { errors } = formState;
 
   return (
     <form onSubmit={submit} className="space-y-4">
       <FormSection title="Name">
-        <Input placeholder="e.g. Backend Engineer" {...register("name")} />
-        <FieldError message={formState.errors.name?.message} />
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="preferences-name" className="sr-only">
+                Name
+              </FieldLabel>
+              <Input
+                {...field}
+                id="preferences-name"
+                placeholder="e.g. Backend Engineer"
+                aria-invalid={fieldState.invalid}
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
       </FormSection>
 
       <FormSection title="Role keywords" hint="The largest part of the match score.">
-        <TagField control={control} name="role_keywords" placeholder="e.g. backend engineer" />
-        <FieldError message={formState.errors.role_keywords?.message} />
+        <Field data-invalid={Boolean(errors.role_keywords)}>
+          <TagField control={control} name="role_keywords" placeholder="e.g. backend engineer" />
+          {errors.role_keywords && <FieldError errors={[errors.role_keywords]} />}
+        </Field>
       </FormSection>
 
       <FormSection title="Seniority" hint="Empty means seniority is not scored at all.">
-        <TagField
-          control={control}
-          name="seniority"
-          placeholder="e.g. Senior"
-          suggestions={SENIORITY_OPTIONS}
-        />
+        <Field>
+          <TagField
+            control={control}
+            name="seniority"
+            placeholder="e.g. Senior"
+            suggestions={SENIORITY_OPTIONS}
+          />
+        </Field>
       </FormSection>
 
       <FormSection title="Job types">
-        <TagField
-          control={control}
-          name="job_types"
-          placeholder="e.g. Full-time"
-          suggestions={JOB_TYPE_SUGGESTIONS}
-        />
+        <Field>
+          <TagField
+            control={control}
+            name="job_types"
+            placeholder="e.g. Full-time"
+            suggestions={JOB_TYPE_SUGGESTIONS}
+          />
+        </Field>
       </FormSection>
 
       <FormSection title="Locations">
-        <TagField
-          control={control}
-          name="locations"
-          placeholder="e.g. Jakarta"
-          suggestions={LOCATION_SUGGESTIONS}
-        />
-        <CheckboxField control={control} name="remote_only" label="Only remote" className="mt-3" />
+        <FieldGroup>
+          <Field>
+            <TagField
+              control={control}
+              name="locations"
+              placeholder="e.g. Jakarta"
+              suggestions={LOCATION_SUGGESTIONS}
+            />
+          </Field>
+          <Field orientation="horizontal">
+            <CheckboxField control={control} name="remote_only" label="Only remote" />
+          </Field>
+        </FieldGroup>
       </FormSection>
 
       <FormSection
         title="Salary floor"
         hint="Two floors, because a rate and a salary are not the same number. Which one a job is measured against follows the pay period it publishes, or failing that its job type. Jobs that state no pay are not scored on it."
       >
-        <div className="space-y-2">
-          <Input className="w-24" placeholder="USD" {...register("currency")} />
-          <MoneyField
+        <FieldGroup>
+          <Controller
             control={control}
-            name="salary_floor_yearly"
-            placeholder="e.g. 80000"
-            unit="per year — full-time, contract, internship"
+            name="currency"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="preferences-currency">Currency</FieldLabel>
+                <Input
+                  {...field}
+                  id="preferences-currency"
+                  className="w-24"
+                  placeholder="USD"
+                  aria-invalid={fieldState.invalid}
+                />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
           />
-          <MoneyField
-            control={control}
-            name="salary_floor_hourly"
-            placeholder="e.g. 40"
-            unit="per hour — part-time, freelance, temporary"
-          />
-        </div>
-        <FieldError message={formState.errors.currency?.message} />
+          <Field>
+            <MoneyField
+              control={control}
+              name="salary_floor_yearly"
+              placeholder="e.g. 80000"
+              unit="per year — full-time, contract, internship"
+            />
+          </Field>
+          <Field>
+            <MoneyField
+              control={control}
+              name="salary_floor_hourly"
+              placeholder="e.g. 40"
+              unit="per hour — part-time, freelance, temporary"
+            />
+          </Field>
+        </FieldGroup>
       </FormSection>
 
       <FormSection
         title="Description must mention"
         hint="Phrases worth points when the title or description contains any of them. A miss only costs points — a job can be right for you without using your words for it."
       >
-        <TagField
-          control={control}
-          name="include_keywords"
-          placeholder="e.g. kubernetes, distributed systems"
-        />
+        <Field>
+          <TagField
+            control={control}
+            name="include_keywords"
+            placeholder="e.g. kubernetes, distributed systems"
+          />
+        </Field>
       </FormSection>
 
       <FormSection
         title="Never show"
         hint="Vetoes, not preferences: a match here hides the job at any score. Prefer phrases to single words — “sales” appears in half of all descriptions."
       >
-        <div className="space-y-3">
-          <FormField label="Phrases in the description">
+        <FieldGroup>
+          <Field>
+            <FieldLabel>Phrases in the description</FieldLabel>
             <TagField
               control={control}
               name="exclude_keywords"
               placeholder="e.g. gambling, in charge of sales"
             />
-          </FormField>
-          <FormField label="Companies">
+          </Field>
+          <Field>
+            <FieldLabel>Companies</FieldLabel>
             <TagField
               control={control}
               name="exclude_companies"
               placeholder="e.g. a company you have left"
             />
-          </FormField>
-        </div>
+          </Field>
+        </FieldGroup>
       </FormSection>
 
       <FormSection
@@ -189,19 +242,29 @@ export function PersonaPreferencesForm({
         <Controller
           control={control}
           name="resume_template_name"
-          render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger className="w-72">
-                <SelectValue placeholder="Pick a template" />
-              </SelectTrigger>
-              <SelectContent>
-                {templates.map((template) => (
-                  <SelectItem key={template.name} value={template.name}>
-                    {template.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="preferences-resume-template" className="sr-only">
+                Resume template
+              </FieldLabel>
+              <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger
+                  id="preferences-resume-template"
+                  className="w-72"
+                  aria-invalid={fieldState.invalid}
+                >
+                  <SelectValue placeholder="Pick a template" />
+                </SelectTrigger>
+                <SelectContent>
+                  {templates.map((template) => (
+                    <SelectItem key={template.name} value={template.name}>
+                      {template.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
         />
       </FormSection>
